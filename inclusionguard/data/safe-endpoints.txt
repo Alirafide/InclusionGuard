@@ -1,0 +1,20 @@
+# Conservative same-origin route candidates; no traversal or sensitive-file paths.
+/
+/index.php
+/home
+/search
+/article
+/view
+/page
+/content
+/download
+/image
+/assets
+/api
+/api/health
+/health
+/status
+/docs
+/openapi.json
+/robots.txt
+/sitemap.xml

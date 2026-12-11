@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "inclusionguard"
+version = "1.3.0"
+description = "Scoped LFI/RFI canary verification, PortSwigger Academy profiles, and CTF lab testing"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "InclusionGuard contributors" }]
+keywords = ["security", "lfi", "rfi", "web-security", "authorized-testing"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Topic :: Security",
+]
+dependencies = []
+
+[project.scripts]
+inclusionguard = "inclusionguard.cli:main"
+
+[tool.setuptools]
+packages = ["inclusionguard"]
+
+[tool.setuptools.package-data]
+inclusionguard = ["data/*.txt", "data/README.md"]
