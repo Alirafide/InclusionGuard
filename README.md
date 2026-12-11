@@ -1,21 +1,23 @@
 # InclusionGuard 1.3.0
 
-Scoped LFI/RFI verification, PortSwigger Academy Path Traversal profiles, and bounded CTF challenge testing.
+A scoped Python toolkit for authorized LFI/RFI verification, PortSwigger Web Security Academy Path Traversal profiles, and bounded CTF challenge testing.
 
-## Download
+> **Source distribution status:** This GitHub repository currently contains the project landing page. The complete source distribution is provided separately as the ZIP attached by the maintainer; the full source tree has not yet been committed here. Do not clone this repository expecting the scanner modules to be present yet.
 
-- [Source archive (tar.gz)](https://github.com/Alirafide/InclusionGuard/raw/main/InclusionGuard-1.3.0.tar.gz)
-- [Browse the repository](https://github.com/Alirafide/InclusionGuard)
+## Download the source
 
-## Install (macOS / Linux)
+Download **InclusionGuard-1.3.0.zip** from the project maintainer's release attachment. It contains the Python package, tests, wordlists, local demo challenge, MIT license, security policy, and GitHub Actions workflow.
 
-Python 3.10+ is required.
+## Installation (macOS / Linux)
+
+Python 3.10 or later is required.
 
 ```bash
-tar -xzf InclusionGuard-1.3.0.tar.gz
+unzip InclusionGuard-1.3.0.zip
 cd InclusionGuard-1.3.0
 python3 -m venv .venv
 source .venv/bin/activate
+python -m pip install --upgrade pip
 python -m pip install .
 python -m inclusionguard --version
 python -m unittest discover -s tests -v
@@ -23,11 +25,11 @@ python -m unittest discover -s tests -v
 
 ## Modes
 
-- `academy`: six PortSwigger Web Security Academy Path Traversal lab profiles; use an active lab instance you control.
-- `ctf`: bounded LFI/path-traversal checks for one explicitly authorized CTF host, including file-read proof and common flag-pattern detection.
-- Default developer mode: verifies LFI/RFI with harmless owner-controlled canary markers.
+- `academy`: six PortSwigger Web Security Academy Path Traversal lab profiles. Each run targets one active lab instance.
+- `ctf`: bounded, same-origin LFI/path-traversal checks for one explicitly authorized CTF host, with OS file-read marker verification and common flag-pattern recognition.
+- Default developer mode: verifies suspected LFI/RFI with harmless owner-controlled canary markers.
 
-Example CTF run:
+Example authorized CTF check:
 
 ```bash
 python -m inclusionguard ctf \
@@ -38,11 +40,11 @@ python -m inclusionguard ctf \
   --output reports/ctf-report.json
 ```
 
-Local simulated CTF:
+Local demo:
 
 ```bash
 python examples/demo_lab.py
-# In a second terminal:
+# In another terminal:
 python -m inclusionguard ctf --url http://127.0.0.1:8765/ \
   --authorized --allow-host 127.0.0.1 --allow-private-target \
   --endpoint "/download?filename=sample.jpg" --param filename \
@@ -51,14 +53,10 @@ python -m inclusionguard ctf --url http://127.0.0.1:8765/ \
 
 ## Verification
 
-Release 1.3.0 passed 34 unit/integration tests, including an actual loopback HTTP smoke test and isolated mock tests for the six Academy traversal profiles. The built wheel was installed in a clean virtual environment and the CLI plus packaged wordlists were verified.
+Version 1.3.0 passed 34 unit/integration tests, including a real loopback HTTP smoke test against the simulated demo application and mocked tests for the six Academy traversal profiles. These are not live tests against every PortSwigger or CTF target.
 
-## Limitations
+## Important limitations
 
-No generic tool can guarantee solving every LFI/RFI challenge. Applications differ in routes, authentication, HTTP methods, filters, wrappers, file locations, and challenge logic. This release does not crawl the internet for targets, execute included code, run shell commands, dump arbitrary secrets, or submit challenge answers. A negative scan is not proof of security.
+No generic scanner can guarantee solving every LFI/RFI challenge on the internet. Challenge implementations vary in routing, authentication, HTTP methods, filters, wrappers, blind behavior, application logic, and flag locations. The current CTF mode is GET-based and does not support all those variants. A negative scan is not proof of security.
 
-## Scope and safety
-
-Use only systems you own or are explicitly authorized to test. CTF mode requires an exact hostname allowlist, pins requests to one origin, uses GET requests only, blocks redirects, and applies a bounded request budget. RFI verification uses a static HTTPS text canary hosted by you.
-
-See `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, and the full README inside the source archive.
+Use only targets you own or are explicitly authorized to assess. The CTF runner uses an exact hostname allowlist, one-origin pinning, GET-only requests, redirect blocking, and a bounded request budget. It does not scan the internet for targets, execute included code, run shell commands, or dump arbitrary server files.
