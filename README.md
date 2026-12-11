@@ -2,15 +2,13 @@
 
 A scoped Python toolkit for authorized LFI/RFI verification, PortSwigger Web Security Academy Path Traversal profiles, and bounded CTF challenge testing.
 
-> **Source distribution status:** This GitHub repository currently contains the project landing page. The complete source distribution is provided separately as the ZIP attached by the maintainer; the full source tree has not yet been committed here. Do not clone this repository expecting the scanner modules to be present yet.
+## Repository status
 
-## Download the source
+This repository currently contains this landing page only. The project source, tests, wordlists, demo, and packaging files have **not yet been committed to this GitHub repository**, and there is no GitHub Release asset published here yet. The maintainer can distribute the source ZIP separately.
 
-Download **InclusionGuard-1.3.0.zip** from the project maintainer's release attachment. It contains the Python package, tests, wordlists, local demo challenge, MIT license, security policy, and GitHub Actions workflow.
+## Install the source distribution
 
-## Installation (macOS / Linux)
-
-Python 3.10 or later is required.
+The source ZIP is named `InclusionGuard-1.3.0.zip`. Python 3.10 or later is required.
 
 ```bash
 unzip InclusionGuard-1.3.0.zip
@@ -40,7 +38,7 @@ python -m inclusionguard ctf \
   --output reports/ctf-report.json
 ```
 
-Local demo:
+Local simulated CTF:
 
 ```bash
 python examples/demo_lab.py
@@ -53,7 +51,7 @@ python -m inclusionguard ctf --url http://127.0.0.1:8765/ \
 
 ## Verification
 
-Version 1.3.0 passed 34 unit/integration tests, including a real loopback HTTP smoke test against the simulated demo application and mocked tests for the six Academy traversal profiles. These are not live tests against every PortSwigger or CTF target.
+Version 1.3.0 passed 34 unit/integration tests, including a real loopback HTTP smoke test against the simulated demo application and isolated mock tests for the six Academy traversal profiles. These are not live tests against every PortSwigger or CTF target.
 
 ## Important limitations
 
