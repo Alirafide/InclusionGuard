@@ -7,6 +7,7 @@
 - Treat hostname-shaped responses as medium-confidence evidence and only inspect text responses for that heuristic.
 - Clarify automatic discovery coverage and limitations in the report and documentation.
 - Set project maintainer metadata to Sp2ceT0ch.
+- Add SARIF 2.1.0 export with stable rule IDs and fingerprints for CI/code-scanning workflows.
 
 ## 2.2.1
 - Clarified that `fuzz` is the reserved marker value while the parameter name is user-selected and arbitrary.
