@@ -1,4 +1,4 @@
-# InclusionGuard 2.2.1 — command examples
+# InclusionGuard 2.3.0 — command examples
 
 All commands below are templates. Replace the example host with an application you own or are explicitly authorized to test. The parameter name is arbitrary: use `file`, `filename`, `path`, `page`, `template`, `include`, `src`, `image`, or the actual name accepted by your application. Only the marker value `fuzz` is reserved.
 
@@ -51,7 +51,7 @@ inclusionguard --payloads
 inclusionguard --wordlists
 ```
 
-## Illustrative no-finding terminal output
+## Understanding coverage\n\nThe JSON/HTML report separates parameters observed during same-origin crawling from the built-in candidate inventory and the parameters actually tested. The automatic mode covers query strings, same-origin links, and GET-form fields. It does not submit forms, inspect POST/JSON bodies, replay cookies or authorization headers, or execute JavaScript.\n\n## Illustrative no-finding terminal output
 
 ```text
 {
