@@ -1,0 +1,3 @@
+#!/usr/bin/python3
+from inclusionguard.postscan import main
+raise SystemExit(main())
