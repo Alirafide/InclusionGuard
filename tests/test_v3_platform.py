@@ -123,3 +123,25 @@ def test_correlation_rejects_unrelated_indicators():
     hostname = engine.analyze(b"localhost", b"baseline", "text/plain")
     result = engine.correlate([marker, hostname])
     assert result.confidence <= 65
+
+
+
+def test_plugins_receive_real_scanner_events_without_response_bodies():
+    from inclusionguard.autoscan import AutoScanner
+    scanner = AutoScanner("http://localhost/")
+    seen = []
+    class Plugin:
+        name = "scanner-events"
+        version = "1"
+        def on_event(self, event):
+            seen.append(event)
+    scanner.plugin_manager.register(Plugin())
+    scanner._emit("analysis", "unit event", status=200, response_body=b"private")
+    assert seen[0]["status"] == 200
+    assert "response_body" not in seen[0]
+
+
+def test_history_redacts_sensitive_target_values(tmp_path):
+    history = ScanHistory(tmp_path / "history.sqlite3")
+    scan_id = history.create("https://example.test/?access_token=secret-value", "lfi")
+    assert "secret-value" not in history.get(scan_id)["target"]
