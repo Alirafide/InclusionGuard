@@ -19,21 +19,13 @@ from typing import Callable
 from . import __version__
 from .detection import AdvancedDetectionEngine
 from .plugins import PluginManager
+from .wordlists import load_lfi_payloads, load_wordlist
 
 USER_AGENT = f"InclusionGuard/{__version__} (+authorized, non-destructive assessment)"
 MAX_BODY = 750_000
-LFI_PAYLOADS = (
-    "../../../../../../../../etc/hostname",
-    "..%2f..%2f..%2f..%2f..%2f..%2fetc%2fhostname",
-    r"..\..\..\..\Windows\win.ini",
-    "..%5c..%5c..%5cWindows%5cwin.ini",
-)
+LFI_PAYLOADS = load_lfi_payloads()
 LFI_MARKERS = ("localhost", "[fonts]", "for 16-bit app support")
-PARAMETER_WORDS = (
-    "file", "filename", "path", "page", "template", "include", "inc", "view",
-    "document", "folder", "root", "download", "image", "img", "lang", "module",
-    "dir", "layout", "content", "read", "load", "url", "src", "resource",
-)
+PARAMETER_WORDS = tuple(load_wordlist("parameters"))
 SKIP_EXTENSIONS = (".png", ".jpg", ".jpeg", ".gif", ".svg", ".css", ".js", ".ico", ".woff", ".woff2", ".pdf", ".zip")
 
 
@@ -347,9 +339,34 @@ class AutoScanner:
 
     @staticmethod
     def _set_param(url: str, name: str, value: str) -> str:
+        """Replace only the first matching query value and preserve duplicate keys."""
         p = urllib.parse.urlsplit(url)
-        pairs = [(k, v) for k, v in urllib.parse.parse_qsl(p.query, keep_blank_values=True) if k != name]
-        pairs.append((name, value))
+        pairs = []
+        replaced = False
+        for key, old_value in urllib.parse.parse_qsl(p.query, keep_blank_values=True):
+            if key == name and not replaced:
+                pairs.append((key, value))
+                replaced = True
+            else:
+                pairs.append((key, old_value))
+        if not replaced:
+            pairs.append((name, value))
+        return urllib.parse.urlunsplit((p.scheme, p.netloc, p.path or "/", urllib.parse.urlencode(pairs), ""))
+
+    @staticmethod
+    def _set_query_marker(url: str, name: str, value: str) -> str:
+        """Replace exactly one explicit query fuzz marker, preserving sibling values."""
+        p = urllib.parse.urlsplit(url)
+        pairs = []
+        replaced = False
+        for key, old_value in urllib.parse.parse_qsl(p.query, keep_blank_values=True):
+            if key == name and old_value.lower() == "fuzz" and not replaced:
+                pairs.append((key, value))
+                replaced = True
+            else:
+                pairs.append((key, old_value))
+        if not replaced:
+            raise ValueError(f"No {name}=fuzz-style query marker found for the selected parameter")
         return urllib.parse.urlunsplit((p.scheme, p.netloc, p.path or "/", urllib.parse.urlencode(pairs), ""))
 
     @staticmethod
@@ -399,7 +416,7 @@ class AutoScanner:
         if marker_kind == "path":
             return self._set_path_param(endpoint, name, value)
         if marker_kind == "query":
-            return self._set_param(endpoint, name, value)
+            return self._set_query_marker(endpoint, name, value)
         if any(marker_name == name for _, marker_name in self._path_markers_for(endpoint)):
             return self._set_path_param(endpoint, name, value)
         return self._set_param(endpoint, name, value)
