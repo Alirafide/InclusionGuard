@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "inclusionguard"
-version = "2.2.1"
+version = "2.3.0"
 description = "Automatic parameter fuzzing and bounded LFI/RFI candidate assessment for explicitly authorized targets"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
-authors = [{ name = "InclusionGuard contributors" }]
+authors = [{ name = "Sp2ceT0ch" }]
 keywords = ["security", "lfi", "rfi", "web-security", "authorized-testing"]
 classifiers = [
   "Development Status :: 3 - Alpha",
