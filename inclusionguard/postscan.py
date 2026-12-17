@@ -82,8 +82,13 @@ class JsonPostProbe:
         self.marker_path(template)
         if canary not in self.CANARIES and canary != self.BASELINE:
             raise ValueError("Only built-in low-sensitivity canaries or the internal baseline token are accepted.")
-        encoded = json.dumps(template, ensure_ascii=False)
-        body = encoded.replace(json.dumps(self.MARKER), json.dumps(canary))
+        def replace_marker(value):
+            if isinstance(value, dict):
+                return {key: replace_marker(item) for key, item in value.items()}
+            if isinstance(value, list):
+                return [replace_marker(item) for item in value]
+            return canary if value == self.MARKER else value
+        body = json.dumps(replace_marker(template), ensure_ascii=False)
         req = urllib.request.Request(self.target, data=body.encode("utf-8"),
                                      headers={"Content-Type": "application/json", "Accept": "application/json,text/plain"},
                                      method="POST")
