@@ -525,9 +525,13 @@ class AutoScanner:
         result: list[str] = []
         for name in sorted(observed) + list(PARAMETER_WORDS):
             name = str(name).strip()
-            if name and len(name) <= 64 and name.lower() not in {
-                "submit", "csrf", "token", "password", "passwd", "auth", "session"
-            } and name not in result:
+            if (
+                name
+                and len(name) <= 64
+                and not AutoScanner._is_sensitive_parameter(name)
+                and name.lower() not in {"submit", "csrf"}
+                and name not in result
+            ):
                 result.append(name)
         return result
 
@@ -636,13 +640,12 @@ class AutoScanner:
                     targets = [(self.base, str(spec[2]), str(spec[0])) for spec in self._explicit_marker_specs]
             else:
                 for endpoint, names in endpoints.items():
-                    for name in sorted(names):
-                        if name:
-                            targets.append((endpoint, name, None))
-                for endpoint, names in endpoints.items():
-                    for name in PARAMETER_WORDS:
-                        if name not in names:
-                            targets.append((endpoint, name, None))
+                    # Reuse the same validated candidate policy used for
+                    # coverage metrics and passive RFI discovery. In
+                    # particular, never replace observed credential/session
+                    # parameter values during automatic probing.
+                    for name in self._candidate_names(names):
+                        targets.append((endpoint, name, None))
 
             seen_targets: set[tuple[str, str, str | None]] = set()
             unique_targets = list(dict.fromkeys(targets))
