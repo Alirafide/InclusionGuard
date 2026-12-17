@@ -238,7 +238,9 @@ def test_sarif_report_is_valid_structure_and_redacts_raw_body():
 
 def test_canary_inventory_has_two_independent_unix_and_windows_variants():
     lower = [item.lower() for item in LFI_PAYLOADS]
-    assert sum("etc/hostname" in item for item in lower) == 2
+    assert sum("hostname" in item for item in lower) == 2
+    assert any("etc/hostname" in item for item in lower)
+    assert any("%2f" in item for item in lower)
     assert sum("win.ini" in item for item in lower) == 2
     assert any("%5c" in item for item in lower)
     assert any(chr(92) in item for item in lower)
