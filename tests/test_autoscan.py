@@ -149,3 +149,18 @@ def test_explicit_marker_does_not_expand_to_unrelated_parameter_candidates():
     scanner.explicit_fuzz = True
     scanner._explicit_marker_specs = [("path", 1, "image")]
     assert scanner._parameter_url("https://example.test/image=fuzz", "image", "safe") == "https://example.test/image=safe"
+
+
+def test_fuzz_marker_accepts_arbitrary_parameter_names():
+    for name in ("file", "filename", "path", "page", "template", "include", "src", "image"):
+        path_marker = AutoScanner._extract_fuzz_markers(f"https://example.test/{name}=fuzz")
+        query_marker = AutoScanner._extract_fuzz_markers(f"https://example.test/view?{name}=fuzz")
+        assert path_marker == [("path", 1, name)]
+        assert query_marker == [("query", name, name)]
+
+
+def test_path_parameter_replacement_is_not_image_specific():
+    for name in ("file", "filename", "path", "page", "template", "include", "src"):
+        url = f"https://example.test/{name}=fuzz?keep=1"
+        result = AutoScanner._set_path_param(url, name, "canary")
+        assert result == f"https://example.test/{name}=canary?keep=1"
