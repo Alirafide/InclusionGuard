@@ -56,10 +56,15 @@ class ScanHistory:
                 safe[key] = value[:64]
         now = datetime.now(timezone.utc).isoformat()
         with self._connect() as db:
-            cur = db.execute("UPDATE scans SET checkpoint=?,status=?,updated_at=? WHERE id=?",
-                             (json.dumps(safe), status, now, scan_id))
+            cur = db.execute(
+                "UPDATE scans SET checkpoint=?,status=?,updated_at=? WHERE id=? AND status != 'completed'",
+                (json.dumps(safe), status, now, scan_id),
+            )
             if cur.rowcount != 1:
-                raise KeyError(f"Unknown scan id: {scan_id}")
+                row = db.execute("SELECT status FROM scans WHERE id=?", (scan_id,)).fetchone()
+                if row is None:
+                    raise KeyError(f"Unknown scan id: {scan_id}")
+                raise ValueError("Completed scan history entries are immutable.")
 
     def finish(self, scan_id: int, summary: dict) -> None:
         allowed = {"requests_sent", "pages_discovered", "parameters_tested", "findings", "report"}
@@ -67,10 +72,15 @@ class ScanHistory:
                 (type(summary[key]) is int or (key == "report" and isinstance(summary[key], str)))}
         now = datetime.now(timezone.utc).isoformat()
         with self._connect() as db:
-            cur = db.execute("UPDATE scans SET status='completed',summary=?,updated_at=? WHERE id=?",
-                             (json.dumps(safe), now, scan_id))
+            cur = db.execute(
+                "UPDATE scans SET status='completed',summary=?,updated_at=? WHERE id=? AND status != 'completed'",
+                (json.dumps(safe), now, scan_id),
+            )
             if cur.rowcount != 1:
-                raise KeyError(f"Unknown scan id: {scan_id}")
+                row = db.execute("SELECT status FROM scans WHERE id=?", (scan_id,)).fetchone()
+                if row is None:
+                    raise KeyError(f"Unknown scan id: {scan_id}")
+                raise ValueError("Scan history entry is already completed and cannot be rewritten.")
 
     def get(self, scan_id: int) -> dict:
         with self._connect() as db:
