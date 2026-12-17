@@ -33,15 +33,25 @@ class ScanHistory:
 
     def create(self, target: str, mode: str = "lfi") -> int:
         now = datetime.now(timezone.utc).isoformat()
+        from .autoscan import AutoScanner
+        safe_target = AutoScanner._redact_url(target)
         with self._connect() as db:
             cur = db.execute("INSERT INTO scans(target,mode,status,created_at,updated_at) VALUES(?,?,?,?,?)",
-                             (target, mode, "running", now, now))
+                             (safe_target, mode, "running", now, now))
             return int(cur.lastrowid)
 
     def checkpoint(self, scan_id: int, state: dict, status: str = "paused") -> None:
         # Checkpoints are deliberately limited to scanner state, not response bodies or credentials.
         allowed = {"completed_items", "pending_items", "requests_sent", "progress", "phase"}
-        safe = {key: state[key] for key in allowed if key in state}
+        safe = {}
+        for key in allowed:
+            value = state.get(key)
+            if key in {"completed_items", "pending_items"} and isinstance(value, list):
+                safe[key] = [item for item in value if type(item) is int][:500]
+            elif key in {"requests_sent", "progress"} and type(value) is int:
+                safe[key] = max(0, min(1000000 if key == "requests_sent" else 100, value))
+            elif key == "phase" and isinstance(value, str):
+                safe[key] = value[:64]
         now = datetime.now(timezone.utc).isoformat()
         with self._connect() as db:
             cur = db.execute("UPDATE scans SET checkpoint=?,status=?,updated_at=? WHERE id=?",
@@ -50,10 +60,13 @@ class ScanHistory:
                 raise KeyError(f"Unknown scan id: {scan_id}")
 
     def finish(self, scan_id: int, summary: dict) -> None:
+        allowed = {"requests_sent", "pages_discovered", "parameters_tested", "findings", "report"}
+        safe = {key: summary[key] for key in allowed if key in summary and
+                (type(summary[key]) is int or (key == "report" and isinstance(summary[key], str)))}
         now = datetime.now(timezone.utc).isoformat()
         with self._connect() as db:
             cur = db.execute("UPDATE scans SET status='completed',summary=?,updated_at=? WHERE id=?",
-                             (json.dumps(summary), now, scan_id))
+                             (json.dumps(safe), now, scan_id))
             if cur.rowcount != 1:
                 raise KeyError(f"Unknown scan id: {scan_id}")
 
