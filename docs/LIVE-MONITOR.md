@@ -24,7 +24,7 @@ The progress bar begins at `0%`. It is monotonic and based on completed discover
 
 ```text
 ╔════════════════════════════════════════════════════════════╗
-║                  INCLUSIONGUARD v2.3.1                   ║
+║                  INCLUSIONGUARD v3.0.0                   ║
 ║                    LIVE SCAN MONITOR                      ║
 ╚════════════════════════════════════════════════════════════╝
 [PROGRESS] [--------------------]   0%
@@ -54,3 +54,8 @@ inclusionguard --url 'https://authorized.example/?file=fuzz' --no-live
 ```
 
 The monitor does not change target scope, request budget, payload inventory, or detection policy. Only same-origin GET activity is displayed, redirects remain blocked, and credential-like URL values are redacted.
+
+
+## Desktop controls
+
+Run `inclusionguard --gui` to open the Tkinter interface. Pause blocks the next network request, Resume continues the active in-memory scan, and Cancel prevents further requests. The controls do not bypass authorization or scope validation.
