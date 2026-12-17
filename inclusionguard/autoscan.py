@@ -246,7 +246,7 @@ class AutoScanner:
         return self._set_param(endpoint, name, value)
 
     def discover(self):
-        queue, seen, endpoints = [self.base], set(), {
+        queue, seen, endpoints = [self.base], set(), {}
         while queue and len(seen) < self.max_pages and self.requests < self.max_requests:
             current = queue.pop(0)
             if current in seen:
