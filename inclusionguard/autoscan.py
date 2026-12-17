@@ -680,6 +680,9 @@ class AutoScanner:
                     item["parameter"], item["payload_label"], item["status_code"],
                     item["evidence"], item["remediation"], item.get("confidence_score", 0),
                 ))
+            report.parameters_tested += 1
+            if json_key not in report.tested_parameter_names:
+                report.tested_parameter_names.append(json_key)
             report.notes.append("Explicit JSON POST mode was enabled by the operator; only the selected existing scalar key was changed and only same-origin requests were sent.")
         if report.findings:
             report.notes.append("A canary match is strong evidence for manual validation, not a substitute for confirming impact in the application owner's test environment.")
