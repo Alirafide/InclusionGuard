@@ -21,6 +21,9 @@ sudo apt install ./inclusionguard_3.0.0-1_all.deb
 ```bash
 inclusionguard --help
 inclusionguard --payloads
+inclusionguard --inspect-payloads
+inclusionguard --history
+inclusionguard-post-json --help
 dpkg -s inclusionguard
 dpkg -L inclusionguard
 python3 -c 'import inclusionguard; print(inclusionguard.__version__)'
