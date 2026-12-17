@@ -14,6 +14,7 @@ keywords = ["security", "lfi", "rfi", "web-security", "authorized-testing"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Console",
+  "Environment :: X11 Applications :: GTK",
   "License :: OSI Approved :: MIT License",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
