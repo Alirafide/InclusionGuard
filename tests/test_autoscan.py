@@ -8,7 +8,7 @@ from inclusionguard.cli import build_parser
 def test_parser_exposes_only_requested_options():
     p = build_parser()
     opts = {x for a in p._actions for x in a.option_strings}
-    assert opts == {"-h", "--help", "--url", "--payloads", "--wordlists", "--lfi", "--rfi", "--output", "--no-live"}
+    assert opts == {"-h", "--help", "--url", "--payloads", "--wordlists", "--show-wordlist", "--lfi", "--rfi", "--output", "--no-live", "--inspect-payloads", "--history", "--pdf-output", "--gui", "--list-plugins", "--plugin"}
 
 
 def test_modes_are_mutually_exclusive():
@@ -210,9 +210,9 @@ def test_changing_hostname_like_responses_are_not_reported_as_lfi(tmp_path, monk
     monkeypatch.setattr(scanner, "_request", changing_response)
     report = scanner.scan()
     assert report.findings == []
-    assert report.parameters_tested == len(PARAMETER_WORDS)
-    assert report.requests_sent == len(PARAMETER_WORDS) * len(LFI_PAYLOADS)
-    assert report.requests_sent <= scanner.max_requests
+    assert report.parameters_tested == (scanner.max_requests + len(LFI_PAYLOADS) - 1) // len(LFI_PAYLOADS)
+    assert report.requests_sent == scanner.max_requests
+    assert report.parameters_tested < len(PARAMETER_WORDS)
     assert report.parameters_discovered == 1
 
 def test_sarif_report_is_valid_structure_and_redacts_raw_body():
@@ -238,10 +238,10 @@ def test_sarif_report_is_valid_structure_and_redacts_raw_body():
 
 def test_canary_inventory_has_two_independent_unix_and_windows_variants():
     lower = [item.lower() for item in LFI_PAYLOADS]
-    assert sum("hostname" in item for item in lower) == 2
+    assert sum("hostname" in item for item in lower) >= 2
     assert any("etc/hostname" in item for item in lower)
     assert any("%2f" in item for item in lower)
-    assert sum("win.ini" in item for item in lower) == 2
+    assert sum("win.ini" in item for item in lower) >= 2
     assert any("%5c" in item for item in lower)
     assert any(chr(92) in item for item in lower)
 
@@ -357,7 +357,7 @@ def test_live_progress_respects_remaining_global_request_budget(tmp_path, monkey
     assert percentages == sorted(percentages)
     assert percentages[-2:] == [95, 100]
     assert report.requests_sent == 5
-    assert report.parameters_tested == 2
+    assert report.parameters_tested == 1
     assert all(private_body.decode() not in repr(event) for event in events)
 
 
@@ -382,8 +382,10 @@ def test_early_corroborated_finding_closes_progress_plan(tmp_path):
     assert 95 in percentages and percentages[-1] == 100
     assert scanner.requests == 2
     assert len(report.findings) == 1
+    assert report.findings[0].confidence_score == 90
+    assert "independent probe" in report.findings[0].evidence_correlation.lower()
     skipped = [e for e in events if e["event"] == "probe_skip"]
-    assert skipped and skipped[0]["skipped"] == 2
+    assert skipped and skipped[0]["skipped"] == len(LFI_PAYLOADS) - 2
 
 
 def test_report_write_failure_never_emits_100_percent(tmp_path, monkeypatch):
@@ -435,3 +437,93 @@ def test_redact_url_masks_sensitive_rest_path_values():
     assert "top-secret" not in safe
     assert "private-value" not in safe
     assert "%5BREDACTED%5D" in safe
+
+def test_get_form_fields_are_assigned_to_their_action_endpoints(monkeypatch):
+    scanner = AutoScanner("http://localhost/", output="unused.json")
+    scanner.delay = 0
+    root = scanner.base
+    search_url = "http://localhost/search"
+    lookup_url = "http://localhost/lookup"
+    responses = {
+        root: (
+            200,
+            "text/html; charset=utf-8",
+            b"""
+            <html><body>
+              <form action="/search" method="get">
+                <input name="query"><input name="page">
+              </form>
+              <form action="/lookup" method="GET">
+                <input name="filename">
+              </form>
+            </body></html>
+            """,
+        ),
+        search_url: (200, "text/plain", b"search endpoint"),
+        lookup_url: (200, "text/plain", b"lookup endpoint"),
+    }
+
+    def fake_request(url):
+        scanner.requests += 1
+        return responses[url]
+
+    monkeypatch.setattr(scanner, "_request", fake_request)
+    endpoints = scanner.discover()
+
+    assert endpoints[root] == set()
+    assert endpoints[search_url] == {"query", "page"}
+    assert endpoints[lookup_url] == {"filename"}
+
+
+def test_get_form_fields_merge_into_an_endpoint_discovered_before_its_form():
+    scanner = AutoScanner("http://localhost/", output="unused.json")
+    scanner.delay = 0
+    root = scanner.base
+    source_url = "http://localhost/source"
+    target_url = "http://localhost/target"
+    responses = {
+        root: (
+            200,
+            "text/html; charset=utf-8",
+            b'<a href="/target">target</a><a href="/source">source</a>',
+        ),
+        target_url: (200, "text/plain", b"target page"),
+        source_url: (
+            200,
+            "text/html; charset=utf-8",
+            b'<form action="/target" method="get"><input name="document"></form>',
+        ),
+    }
+
+    def fake_request(url):
+        scanner.requests += 1
+        return responses[url]
+
+    scanner._request = fake_request
+    endpoints = scanner.discover()
+
+    assert endpoints[target_url] == {"document"}
+
+def test_automatic_candidates_exclude_credential_and_session_parameter_names():
+    observed = {
+        "file",
+        "filename",
+        "access_token",
+        "refresh_token",
+        "client_secret",
+        "api_key",
+        "session_id",
+        "authorization",
+    }
+    candidates = AutoScanner._candidate_names(observed)
+
+    assert "file" in candidates
+    assert "filename" in candidates
+    assert not {
+        "access_token",
+        "refresh_token",
+        "client_secret",
+        "api_key",
+        "session_id",
+        "authorization",
+    }.intersection(candidates)

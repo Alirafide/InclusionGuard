@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "inclusionguard"
-version = "2.3.1"
+version = "3.0.0"
 description = "Focused LFI/path-traversal assessment with parameter discovery and SARIF reporting for authorized targets"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -21,8 +21,13 @@ classifiers = [
 ]
 dependencies = []
 
+[project.optional-dependencies]
+pdf = ["reportlab>=3.6"]
+
 [project.scripts]
 inclusionguard = "inclusionguard.cli:main"
+inclusionguard-gui = "inclusionguard.gui:main"
+inclusionguard-post-json = "inclusionguard.postscan:main"
 
 [tool.setuptools]
 packages = ["inclusionguard"]

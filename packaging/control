@@ -4,9 +4,10 @@ Section: net
 Priority: optional
 Architecture: all
 Depends: python3 (>= 3.10)
+Recommends: python3-tk, python3-reportlab
 Maintainer: Sp2ceT0ch
 Homepage: https://github.com/Sp2ceT0ch/InclusionGuard
 Description: focused LFI and path-traversal assessment tool
  InclusionGuard discovers web parameters and performs bounded, low-sensitivity
  local file inclusion and path-traversal canary checks on explicitly authorized
- targets. It supports JSON, HTML, and SARIF reporting.
+ targets. It supports JSON, HTML, SARIF, and optional PDF reporting.

@@ -1,4 +1,4 @@
-.TH INCLUSIONGUARD 1 "December 2026" "InclusionGuard 2.3.1" "User Commands"
+.TH INCLUSIONGUARD 1 "December 2026" "InclusionGuard 3.0.0" "User Commands"
 .SH NAME
 inclusionguard \- focused LFI and path-traversal assessment tool
 .SH SYNOPSIS
@@ -10,6 +10,13 @@ inclusionguard \- focused LFI and path-traversal assessment tool
 .RI [ options ]
 .SH DESCRIPTION
 InclusionGuard discovers same-origin web parameters and performs bounded, low-sensitivity local file inclusion and path-traversal canary checks on systems the operator owns or is explicitly authorized to test. Live terminal monitoring is enabled by default and displays validation, discovery, actual canary probes, HTTP outcomes, and response analysis. Raw response bodies are never displayed.
+.SH COMMANDS
+.TP
+.B inclusionguard-gui
+Launch the Tkinter desktop interface with live monitor and pause/resume/stop controls.
+.TP
+.B inclusionguard-post-json
+Run a separately authorized, bounded JSON POST canary assessment; --allow-post and an interactive confirmation are required.
 .SH OPTIONS
 .TP
 .B --url URL
@@ -22,6 +29,18 @@ Run bounded LFI and path-traversal canary checks.
 .TP
 .B --rfi
 Run passive RFI candidate discovery only.
+.TP
+.B --inspect-payloads
+Inspect built-in canary metadata without sending requests.
+.TP
+.B --history
+List recent local scan history.
+.TP
+.B --pdf-output FILE
+Also export PDF when the optional reportlab dependency is installed.
+.TP
+.B --gui
+Launch the Tkinter desktop interface.
 .TP
 .B --payloads
 List built-in low-sensitivity canary payloads.

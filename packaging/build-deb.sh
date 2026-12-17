@@ -9,7 +9,7 @@ for tool in dpkg-deb install gzip sed python3 mktemp; do
   fi
 done
 
-for required in pyproject.toml inclusionguard/__init__.py inclusionguard/cli.py inclusionguard/monitor.py README.md CHANGELOG.md LICENSE packaging/control packaging/copyright packaging/changelog packaging/inclusionguard packaging/inclusionguard.1; do
+for required in pyproject.toml inclusionguard/__init__.py inclusionguard/cli.py inclusionguard/monitor.py inclusionguard/gui.py inclusionguard/postscan.py packaging/inclusionguard-gui packaging/inclusionguard-post-json README.md CHANGELOG.md LICENSE docs/V3-PLATFORM.md packaging/control packaging/copyright packaging/changelog packaging/inclusionguard packaging/inclusionguard.1; do
   if [[ ! -f "$ROOT/$required" ]]; then
     echo "Required project file is missing: $required" >&2
     exit 1
@@ -34,12 +34,14 @@ mkdir -p "$STAGE/DEBIAN" "$STAGE/usr/lib/python3/dist-packages/inclusionguard" "
 
 cp -a "$ROOT/inclusionguard/." "$STAGE/usr/lib/python3/dist-packages/inclusionguard/"
 install -m 0755 "$ROOT/packaging/inclusionguard" "$STAGE/usr/bin/inclusionguard"
+install -m 0755 "$ROOT/packaging/inclusionguard-gui" "$STAGE/usr/bin/inclusionguard-gui"
+install -m 0755 "$ROOT/packaging/inclusionguard-post-json" "$STAGE/usr/bin/inclusionguard-post-json"
 install -m 0644 "$ROOT/README.md" "$STAGE/usr/share/doc/inclusionguard/README.md"
 install -m 0644 "$ROOT/CHANGELOG.md" "$STAGE/usr/share/doc/inclusionguard/CHANGELOG.md"
 install -m 0644 "$ROOT/LICENSE" "$STAGE/usr/share/doc/inclusionguard/LICENSE"
 install -m 0644 "$ROOT/packaging/copyright" "$STAGE/usr/share/doc/inclusionguard/copyright"
 install -m 0644 "$ROOT/packaging/inclusionguard.1" "$STAGE/usr/share/man/man1/inclusionguard.1"
-for doc in INSTALL-DEB LIVE-MONITOR ROADMAP EXAMPLES; do
+for doc in INSTALL-DEB LIVE-MONITOR ROADMAP EXAMPLES V3-PLATFORM; do
   source="$ROOT/docs/$doc.md"
   if [[ -f "$source" ]]; then
     install -m 0644 "$source" "$STAGE/usr/share/doc/inclusionguard/docs/$doc.md"
