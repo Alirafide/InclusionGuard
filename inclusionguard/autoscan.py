@@ -507,7 +507,7 @@ class AutoScanner:
         if suffix in {".html", ".htm"}:
             self.output.write_text(report.to_html(), encoding="utf-8")
         elif suffix == ".sarif":
-            self.output.write_text(report.to_sarif() + "\\n", encoding="utf-8")
+            self.output.write_text(report.to_sarif() + "\n", encoding="utf-8")
         else:
-            self.output.write_text(report.to_json() + "\\n", encoding="utf-8")
+            self.output.write_text(report.to_json() + "\n", encoding="utf-8")
         return report
