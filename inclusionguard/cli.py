@@ -43,17 +43,21 @@ def main(argv: list[str] | None = None) -> int:
     if not args.url:
         parser.error("--url is required unless --help, --payloads, or --wordlists is used")
     mode_name = "rfi" if args.rfi else "lfi"  # Safe default is LFI-only.
+    monitor = None if args.no_live else ConsoleMonitor(args.url, mode_name)
     try:
-        answer = input(f"Confirm you own {args.url} or have explicit permission to test it? [y/N]: ").strip().lower()
-    except EOFError:
-        answer = ""
-    if answer not in {"y", "yes"}:
-        print("[!] Authorization not confirmed; scan cancelled.", file=sys.stderr)
-        return 2
-    try:
-        monitor = None if args.no_live else ConsoleMonitor(args.url, mode_name)
+        # Show the live monitor immediately, before waiting for the operator's
+        # authorization response. No network request is made at this stage.
         if monitor is not None:
             monitor.start()
+        try:
+            answer = input(f"Confirm you own {args.url} or have explicit permission to test it? [y/N]: ").strip().lower()
+        except EOFError:
+            answer = ""
+        if answer not in {"y", "yes"}:
+            if monitor is not None:
+                monitor.fail("Authorization confirmation was not provided; scan cancelled.")
+            print("[!] Authorization not confirmed; scan cancelled.", file=sys.stderr)
+            return 2
         scanner = AutoScanner(args.url, mode=mode_name, output=args.output,
                               progress_callback=monitor)
         report = scanner.scan()
