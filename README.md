@@ -126,7 +126,7 @@ inclusionguard --url "https://example.com/download?document=fuzz" --lfi --output
 ```bash
 inclusionguard --url "https://staging.example.test/" --lfi --output auto-discovery.html
 ```
-Without a marker, the scanner crawls a bounded number of same-origin pages, collecting URL query fields, anchor and embedded-resource routes (such as `img src` and `iframe src`), and GET-form field names before checking the built-in candidate list.
+Without a marker, the scanner crawls a bounded number of same-origin pages, collecting URL query fields, anchor and embedded-resource routes (such as `img src` and `iframe src`), and GET-form field names before checking the built-in candidate list. Credential- and session-like parameter names (such as `access_token`, `client_secret`, `api_key`, and `session_id`) are excluded from automatic probing so their values are not overwritten.
 
 ### 6. Passive RFI candidate discovery
 
