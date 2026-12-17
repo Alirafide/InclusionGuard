@@ -15,7 +15,7 @@ InclusionGuard is a compact command-line security testing tool for developers an
 - Advanced detection module with explicit confidence rationale and evidence correlation, integrated with the GET scanner.
 - Payload Inspector for the built-in low-sensitivity canary inventory.
 - Cooperative pause/resume/stop controls and a Tkinter desktop GUI with live scan events.
-- SQLite scan history and optional PDF export (`pip install .[pdf]`).
+- SQLite scan history and optional PDF export (`pip install '.[pdf]'`).
 - Opt-in plugin registry using the `inclusionguard.plugins` entry-point group.
 - Separate JSON POST canary command requiring `--allow-post` and a second authorization confirmation.
 
