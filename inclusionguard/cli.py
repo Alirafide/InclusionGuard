@@ -60,7 +60,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {item}")
         return 0
     if not args.url:
-        parser.error("--url is required unless --help, --payloads, or --wordlists is used")
+        parser.error("--url is required unless --help, --payloads, --inspect-payloads, --history, --gui, or --wordlists is used")
     mode_name = "rfi" if args.rfi else "lfi"  # Safe default is LFI-only.
     monitor = None
     try:
@@ -97,7 +97,7 @@ def main(argv: list[str] | None = None) -> int:
             monitor.fail("Scan interrupted by user; no further requests will be sent.")
         print("\n[!] Scan interrupted by user. No further requests will be sent.", file=sys.stderr)
         return 130
-    except (ValueError, ScopeError, OSError) as exc:
+    except (ValueError, ScopeError, OSError, RuntimeError) as exc:
         if "monitor" in locals() and monitor is not None:
             monitor.fail(str(exc))
         print(f"[!] {exc}", file=sys.stderr)
