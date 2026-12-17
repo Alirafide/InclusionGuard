@@ -102,7 +102,7 @@ class InclusionGuardApp:
             if kind == "stage": self.status.set(event.get("message", ""))
             if kind == "payload": self._append(f"Payload {event.get('payload_index')}/{event.get('payload_total')}: {event.get('payload')}")
             if kind == "request_start": self._append(f"{event.get('method', 'GET')} {event.get('url')} request #{event.get('request')}")
-            if kind == "request_result": self._append(f"HTTP {event.get('status')} · {event.get('response_bytes')} bytes")
+            if kind == "request_result": self._append(f"{event.get('method', 'GET')} HTTP {event.get('status')} · {event.get('response_bytes')} bytes")
             if kind == "finding": self._append(f"Finding: {event.get('parameter')} ({event.get('confidence')})")
             if kind == "complete": self.status.set("Completed successfully.")
             if kind == "error": self.status.set("Stopped: " + event.get("message", "error"))
