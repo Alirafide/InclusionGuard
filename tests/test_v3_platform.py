@@ -50,8 +50,9 @@ def test_history_checkpoint_resume_and_summary(tmp_path):
 def test_scan_control_pause_resume_stop():
     control = ScanControl()
     control.pause()
-    assert control.checkpoint()["should_pause"]
+    assert control.state == "paused"
     control.resume()
+    assert control.checkpoint()["state"] == "running"
     assert control.state == "running"
     control.stop()
     assert control.checkpoint()["should_stop"]
