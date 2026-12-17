@@ -41,7 +41,7 @@ sudo apt remove inclusionguard
 ```bash
 sudo apt-get update
 sudo apt-get install -y dpkg-dev python3
-./packaging/build-deb.sh
+bash packaging/build-deb.sh
 ```
 
 The package is named `inclusionguard_2.3.0-1_all.deb`. It installs the Python package under `/usr/lib/python3/dist-packages`, the launcher at `/usr/bin/inclusionguard`, and the manual page at `/usr/share/man/man1/inclusionguard.1`.
