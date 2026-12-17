@@ -30,6 +30,7 @@ class ConsoleMonitor:
         self._write(f"[INFO] Target: {self.target}")
         self._write(f"[INFO] Mode: {self.mode}")
         self._write("[INFO] Live telemetry enabled; response bodies are never printed.")
+        self._write("[INFO] Authorization confirmation is required before any requests are sent.")
         self._render_progress(0, force=True)
 
     def _render_progress(self, percent: int, force: bool = False) -> None:
