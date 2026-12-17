@@ -22,6 +22,13 @@ Also export PDF when the optional reportlab dependency is installed.
 .TP
 .B --gui
 Launch the Tkinter desktop interface.
+.SH COMMANDS
+.TP
+.B inclusionguard-gui
+Launch the Tkinter desktop interface with live monitor and pause/resume/stop controls.
+.TP
+.B inclusionguard-post-json
+Run a separately authorized, bounded JSON POST canary assessment; --allow-post and an interactive confirmation are required.
 .SH OPTIONS
 .TP
 .B --url URL
@@ -34,6 +41,18 @@ Run bounded LFI and path-traversal canary checks.
 .TP
 .B --rfi
 Run passive RFI candidate discovery only.
+.TP
+.B --inspect-payloads
+Inspect built-in canary metadata without sending requests.
+.TP
+.B --history
+List recent local scan history.
+.TP
+.B --pdf-output FILE
+Also export PDF when the optional reportlab dependency is installed.
+.TP
+.B --gui
+Launch the Tkinter desktop interface.
 .TP
 .B --payloads
 List built-in low-sensitivity canary payloads.
