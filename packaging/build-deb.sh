@@ -22,7 +22,7 @@ mkdir -p "$STAGE/DEBIAN" "$STAGE/usr/lib/python3/dist-packages/inclusionguard" \
 cp -a "$ROOT/inclusionguard/." "$STAGE/usr/lib/python3/dist-packages/inclusionguard/"
 install -m 0755 "$ROOT/packaging/inclusionguard" "$STAGE/usr/bin/inclusionguard"
 install -m 0644 "$ROOT/README.md" "$STAGE/usr/share/doc/inclusionguard/README.md"
-install -m 0644 "$ROOT/LICENSE" "$STAGE/usr/share/doc/inclusionguard/copyright"
+install -m 0644 "$ROOT/packaging/copyright" "$STAGE/usr/share/doc/inclusionguard/copyright"
 install -m 0644 "$ROOT/packaging/inclusionguard.1" "$STAGE/usr/share/man/man1/inclusionguard.1"
 install -m 0644 "$ROOT/packaging/control" "$STAGE/DEBIAN/control"
 sed -i "s/@VERSION@/$DEB_VERSION/g" "$STAGE/DEBIAN/control"
