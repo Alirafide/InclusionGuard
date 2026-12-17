@@ -66,6 +66,42 @@ def test_scan_control_pause_resume_stop():
         control.checkpoint()
 
 
+def test_scan_control_rechecks_pause_after_event_wakeup_race():
+    control = ScanControl()
+
+    class RacingEvent:
+        def __init__(self):
+            self.wait_calls = 0
+
+        def wait(self):
+            self.wait_calls += 1
+            if self.wait_calls == 1:
+                # Simulate pause landing after Event.wait() wakes but before
+                # checkpoint() acquires the state lock.
+                control.pause()
+            elif self.wait_calls == 2:
+                # Resume during the next wait so this regression test cannot
+                # hang while still proving checkpoint() re-checks the state.
+                control.resume()
+            return True
+
+        def clear(self):
+            pass
+
+        def set(self):
+            pass
+
+    racing_event = RacingEvent()
+    control._resume_event = racing_event
+
+    result = control.checkpoint()
+
+    assert racing_event.wait_calls == 2
+    assert result["state"] == "running"
+    assert result["should_pause"] is False
+    assert control.state == "running"
+
+
 def test_plugin_registry_redacts_sensitive_event_fields():
     manager = PluginManager()
     seen = []
