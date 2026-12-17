@@ -18,6 +18,7 @@ from typing import Callable
 
 from . import __version__
 from .detection import AdvancedDetectionEngine
+from .plugins import PluginManager
 
 USER_AGENT = f"InclusionGuard/{__version__} (+authorized, non-destructive assessment)"
 MAX_BODY = 750_000
@@ -231,6 +232,7 @@ class AutoScanner:
         self.progress_callback = progress_callback
         self.control = control
         self.detection_engine = AdvancedDetectionEngine()
+        self.plugin_manager = PluginManager()
         self.progress = 0
         self._completed_probes = 0
         self._planned_probes = 0
@@ -259,9 +261,11 @@ class AutoScanner:
         self._emit("stage", "Target validation and scope checks passed", stage="ready")
 
     def _emit(self, event: str, message: str = "", **details) -> None:
-        """Send structured, body-free scan telemetry to an optional observer."""
+        """Send structured, body-free telemetry to plugins and the live observer."""
+        payload = {"event": event, "message": message, **details}
+        self.plugin_manager.emit(payload)
         if self.progress_callback is not None:
-            self.progress_callback({"event": event, "message": message, **details})
+            self.progress_callback(payload)
 
     def _set_progress(self, value: float, message: str = "") -> None:
         """Publish monotonic progress; 100% is reserved for a saved final report."""
