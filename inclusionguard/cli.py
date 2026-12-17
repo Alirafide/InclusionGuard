@@ -43,8 +43,9 @@ def main(argv: list[str] | None = None) -> int:
     if not args.url:
         parser.error("--url is required unless --help, --payloads, or --wordlists is used")
     mode_name = "rfi" if args.rfi else "lfi"  # Safe default is LFI-only.
-    monitor = None if args.no_live else ConsoleMonitor(args.url, mode_name)
+    monitor = None
     try:
+        monitor = None if args.no_live else ConsoleMonitor(args.url, mode_name)
         # Show the live monitor immediately, before waiting for the operator's
         # authorization response. No network request is made at this stage.
         if monitor is not None:
