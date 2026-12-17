@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -81,26 +82,44 @@ class ScanHistory:
         return record
 
 
+class ScanStopped(InterruptedError):
+    """Raised at a safe request boundary when an operator stops a scan."""
+
+
 class ScanControl:
-    """Cooperative pause/resume/stop primitive for scanner loops."""
+    """Thread-safe cooperative pause/resume/stop primitive for scanner loops."""
     def __init__(self):
         self._state = "running"
+        self._resume_event = threading.Event()
+        self._resume_event.set()
+        self._lock = threading.Lock()
 
     @property
     def state(self):
-        return self._state
+        with self._lock:
+            return self._state
 
     def pause(self):
-        if self._state == "running":
-            self._state = "paused"
+        with self._lock:
+            if self._state == "running":
+                self._state = "paused"
+                self._resume_event.clear()
 
     def resume(self):
-        if self._state == "paused":
-            self._state = "running"
+        with self._lock:
+            if self._state == "paused":
+                self._state = "running"
+                self._resume_event.set()
 
     def stop(self):
-        self._state = "stopped"
+        with self._lock:
+            self._state = "stopped"
+            self._resume_event.set()
 
     def checkpoint(self):
-        return {"state": self._state, "should_pause": self._state == "paused",
-                "should_stop": self._state == "stopped"}
+        self._resume_event.wait()
+        with self._lock:
+            state = self._state
+        if state == "stopped":
+            raise ScanStopped("Scan stopped at a safe request boundary.")
+        return {"state": state, "should_pause": state == "paused", "should_stop": False}
