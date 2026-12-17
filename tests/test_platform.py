@@ -151,7 +151,7 @@ def test_json_post_scan_sends_bounded_same_origin_requests_and_correlates(tmp_pa
     thread.start()
     monkeypatch.setattr(AutoScanner, "_check_dns_scope", lambda self, host: None)
     try:
-        scanner = AutoScanner(f"http://localhost:{server.server_port}/api", output=tmp_path / "post.json")
+        scanner = AutoScanner(f"http://127.0.0.1:{server.server_port}/api", output=tmp_path / "post.json")
         scanner.delay = 0
         scanner._baseline = {scanner.base: b"baseline"}
         findings = scan_json_post(scanner, {"file": "original", "keep": 1}, "file", baseline=b"baseline")
