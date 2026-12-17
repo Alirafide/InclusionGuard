@@ -8,7 +8,7 @@ from inclusionguard.cli import build_parser
 def test_parser_exposes_only_requested_options():
     p = build_parser()
     opts = {x for a in p._actions for x in a.option_strings}
-    assert opts == {"-h", "--help", "--url", "--payloads", "--wordlists", "--lfi", "--rfi", "--output"}
+    assert opts == {"-h", "--help", "--url", "--payloads", "--wordlists", "--lfi", "--rfi", "--output", "--no-live"}
 
 
 def test_modes_are_mutually_exclusive():
@@ -305,3 +305,31 @@ def test_parser_discovers_embedded_file_resource_routes():
     }
     assert expected.issubset(set(parser.links))
 
+
+
+
+def test_live_monitor_emits_monotonic_progress_and_actual_payload_events(tmp_path, monkeypatch):
+    events = []
+    scanner = AutoScanner(
+        "http://localhost/?file=fuzz",
+        output=tmp_path / "live.json",
+        progress_callback=events.append,
+    )
+    scanner.delay = 0
+    scanner.discover = lambda: {scanner.base: {"file"}}
+    scanner._baseline = {scanner.base: b"baseline page"}
+
+    def fake_request(_url):
+        scanner.requests += 1
+        return 200, "text/plain", b"unchanged response"
+
+    monkeypatch.setattr(scanner, "_request", fake_request)
+    report = scanner.scan()
+
+    progress = [event["percent"] for event in events if event["event"] == "progress"]
+    assert progress == sorted(progress)
+    assert progress[-1] == 100
+    payloads = [event["payload"] for event in events if event["event"] == "payload"]
+    assert payloads == list(LFI_PAYLOADS)
+    assert report.requests_sent == len(LFI_PAYLOADS)
+    assert (tmp_path / "live.json").exists()

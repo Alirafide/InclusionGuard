@@ -60,9 +60,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\n[+] Report saved: {Path(args.output).resolve()}")
         return 1 if report.findings else 0
     except KeyboardInterrupt:
+        if "monitor" in locals() and monitor is not None:
+            monitor.fail("Scan interrupted by user; no further requests will be sent.")
         print("\n[!] Scan interrupted by user. No further requests will be sent.", file=sys.stderr)
         return 130
     except (ValueError, ScopeError, OSError) as exc:
+        if "monitor" in locals() and monitor is not None:
+            monitor.fail(str(exc))
         print(f"[!] {exc}", file=sys.stderr)
         return 2
 

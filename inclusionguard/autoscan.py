@@ -551,6 +551,7 @@ class AutoScanner:
                     continue
                 signal = self._response_indicator(body, self._baseline.get(endpoint, b""), ctype)
                 if signal is None:
+                    self._emit("analysis", "Response compared against baseline", parameter=param, payload_index=index + 1, indicator=None, confidence=None)
                     pending = None
                     continue
                 indicator, confidence = signal

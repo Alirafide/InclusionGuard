@@ -47,6 +47,10 @@ class ConsoleMonitor:
         else:
             self._write(line)
 
+    def fail(self, reason: str) -> None:
+        self._write(f"\n[FAILED] {reason}")
+        self._write(f"[PROGRESS] Scan stopped at {max(0, self._last_percent)}%; 100% is reserved for successful completion.")
+
     def __call__(self, event: dict[str, object]) -> None:
         kind = str(event.get("event", ""))
         message = str(event.get("message", ""))

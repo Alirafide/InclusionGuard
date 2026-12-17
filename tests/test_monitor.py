@@ -1,0 +1,40 @@
+import io
+
+from inclusionguard.autoscan import LFI_PAYLOADS
+from inclusionguard.monitor import ConsoleMonitor
+
+
+def test_monitor_starts_at_zero_and_displays_payload_and_completion():
+    stream = io.StringIO()
+    monitor = ConsoleMonitor("https://example.test/?file=fuzz", stream=stream)
+    monitor.start()
+    monitor({
+        "event": "payload",
+        "message": "Executing canary",
+        "payload_index": 1,
+        "payload_total": len(LFI_PAYLOADS),
+        "payload": LFI_PAYLOADS[0],
+    })
+    monitor({"event": "progress", "percent": 100})
+    monitor({
+        "event": "complete",
+        "requests": 5,
+        "pages": 2,
+        "parameters_tested": 1,
+        "findings": 0,
+        "report": "/tmp/report.json",
+    })
+    output = stream.getvalue()
+    assert "LIVE SCAN MONITOR" in output
+    assert "0%" in output
+    assert LFI_PAYLOADS[0] in output
+    assert "100%" in output
+    assert "Scan finished" in output
+
+
+def test_monitor_redacts_sensitive_target_values():
+    stream = io.StringIO()
+    monitor = ConsoleMonitor("https://example.test/?access_token=do-not-print", stream=stream)
+    monitor.start()
+    assert "do-not-print" not in stream.getvalue()
+    assert "REDACTED" in stream.getvalue()
