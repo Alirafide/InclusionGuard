@@ -74,7 +74,7 @@ class ConsoleMonitor:
         elif kind == "request_start":
             self._write(f"[HTTP] {event.get('method', 'GET')} {event.get('url')} (request #{event.get('request')})")
         elif kind == "request_result":
-            self._write(f"[HTTP] status={event.get('status')} type={event.get('content_type') or 'unknown'} bytes={event.get('response_bytes')}")
+            self._write(f"[HTTP] {event.get('method', 'GET')} status={event.get('status')} type={event.get('content_type') or 'unknown'} bytes={event.get('response_bytes')}")
         elif kind == "request_error":
             self._write(f"[WARN] Network request failed ({event.get('error')}); continuing within the request budget.")
         elif kind == "request_skipped":
