@@ -164,3 +164,39 @@ def test_json_post_scan_sends_bounded_same_origin_requests_and_correlates(tmp_pa
         server.shutdown()
         thread.join(timeout=3)
         server.server_close()
+
+
+
+def test_autoscanner_integrates_post_json_findings_into_final_report(tmp_path, monkeypatch):
+    from inclusionguard.autoscan import AutoScanner
+
+    scanner = AutoScanner("http://localhost/?file=fuzz", output=tmp_path / "integrated.json")
+    scanner.delay = 0
+    scanner.discover = lambda: {scanner.base: {"file"}}
+    scanner._baseline = {scanner.base: b"baseline"}
+
+    def fake_get(_url):
+        scanner.requests += 1
+        return 200, "text/plain", b"unchanged"
+
+    monkeypatch.setattr(scanner, "_request", fake_get)
+
+    def fake_post(_scanner, _document, key_path, *, baseline=b""):
+        assert key_path == "file"
+        assert baseline == b"baseline"
+        scanner.requests += 1
+        return [{
+            "type": "LFI / Path Traversal (JSON POST)", "severity": "Medium",
+            "confidence": "Medium", "confidence_score": 78,
+            "url": scanner._redact_url(scanner.base), "parameter": key_path,
+            "payload_label": "two variants", "status_code": 200,
+            "evidence": "correlated", "remediation": "validate",
+        }]
+
+    monkeypatch.setattr("inclusionguard.postscan.scan_json_post", fake_post)
+    report = scanner.scan(post_json={"file": "original"}, json_key="file")
+    assert report.requests_sent == 5
+    assert report.parameters_tested == 1
+    assert "file" in report.tested_parameter_names
+    assert report.findings[0].confidence_score == 78
+    assert (tmp_path / "integrated.json").exists()
