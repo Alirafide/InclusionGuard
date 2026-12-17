@@ -1,0 +1,16 @@
+{
+  "target": "https://app.example.test/image=fuzz",
+  "mode": "lfi",
+  "started_at": "2026-12-17T12:00:00+00:00",
+  "finished_at": "2026-12-17T12:00:02+00:00",
+  "pages_discovered": 1,
+  "parameters_discovered": 1,
+  "requests_sent": 5,
+  "findings": [],
+  "notes": [
+    "Authorization is required: run only against systems you own or have explicit permission to test.",
+    "Same-origin GET requests only; forms are not submitted and redirects are not followed.",
+    "Explicit fuzz marker detected for: image. Only these marked parameter(s) are tested.",
+    "No low-sensitivity canary was observed. This does not prove the target is free of LFI/path-traversal vulnerabilities."
+  ]
+}
