@@ -1,10 +1,14 @@
-name: Build Debian package
+name: Build and publish Debian package
 
 on:
-  push:
-    tags:
-      - "v*"
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      tag_name:
+        description: Existing release tag, or a new tag to create
+        required: true
+        default: v2.3.0
 
 permissions:
   contents: write
@@ -15,13 +19,14 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag_name }}
 
       - name: Build architecture-independent Debian package
         run: |
           sudo apt-get update
           sudo apt-get install -y dpkg-dev python3
-          chmod +x packaging/build-deb.sh
-          ./packaging/build-deb.sh
+          bash packaging/build-deb.sh
 
       - name: Inspect package metadata
         run: |
@@ -37,7 +42,7 @@ jobs:
       - name: Publish package to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG_NAME: ${{ github.ref_name }}
+          TAG_NAME: ${{ github.event.release.tag_name || inputs.tag_name }}
         run: |
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
             gh release upload "$TAG_NAME" dist/*.deb --clobber
