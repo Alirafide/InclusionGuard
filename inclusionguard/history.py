@@ -41,6 +41,8 @@ class ScanHistory:
             return int(cur.lastrowid)
 
     def checkpoint(self, scan_id: int, state: dict, status: str = "paused") -> None:
+        if status not in {"running", "paused", "interrupted"}:
+            raise ValueError("Checkpoint status must be running, paused, or interrupted.")
         # Checkpoints are deliberately limited to scanner state, not response bodies or credentials.
         allowed = {"completed_items", "pending_items", "requests_sent", "progress", "phase"}
         safe = {}
