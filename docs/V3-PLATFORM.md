@@ -51,7 +51,7 @@ Declare a Python package entry point:
     [project.entry-points."inclusionguard.plugins"]
     example = "my_plugin:Plugin"
 
-A plugin class exposes name, version, and on_event(event). Use PluginManager.register() for explicit registration or PluginManager.load(["example"]) to load only names the operator has explicitly allowlisted. Plugin events exclude raw response bodies, cookies, authorization values, and headers.
+A plugin class exposes name, version, and on_event(event). Register or load only explicitly allowlisted names through the scanner instance: scanner.plugin_manager.register(plugin) or scanner.plugin_manager.load(["example"]). Scanner lifecycle, payload, request, analysis, finding, and progress events are delivered to registered plugins. Plugin events exclude raw response bodies, cookies, authorization values, and headers.
 
 ## Persistence and privacy
 
