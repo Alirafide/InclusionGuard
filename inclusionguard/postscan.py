@@ -73,7 +73,7 @@ def scan_json_post(scanner, document: dict, key_path: str, *, baseline: bytes = 
         return []
     return [{
         "type": "LFI / Path Traversal (JSON POST)",
-        "severity": "High",
+        "severity": "High" if correlation.confidence_label == "High" else "Medium",
         "confidence": correlation.confidence_label,
         "confidence_score": correlation.confidence_score,
         "parameter": key_path,
