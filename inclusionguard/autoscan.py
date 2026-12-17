@@ -470,7 +470,7 @@ class AutoScanner:
             "Explicit fuzz markers accept any parameter name using /<parameter>=fuzz or ?<parameter>=fuzz.",
             "Same-origin GET requests only; forms are discovered but never submitted and redirects are not followed.",
             "Credential-like values in query and path parameters are redacted from reports; actual request values are not changed.",
-            "Automatic discovery covers URL query fields, same-origin links, and GET-form field names.",
+            "Automatic discovery covers URL query fields, same-origin navigation and embedded file/resource references, and GET-form field names.",
             "POST/JSON bodies, cookies, authorization headers, JavaScript-only routes, and authenticated workflows are outside automatic discovery coverage.",
             "LFI probes use low-sensitivity OS-identification canaries only.",
             "No password databases, private keys, application secrets, cloud metadata, log poisoning, file writes, or code execution are attempted.",
