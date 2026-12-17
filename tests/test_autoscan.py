@@ -278,3 +278,28 @@ def test_sensitive_url_values_are_redacted_only_in_report_representation():
     assert "size=small" in safe
     assert "%5BREDACTED%5D" in safe
 
+
+def test_parser_discovers_embedded_file_resource_routes():
+    from inclusionguard.autoscan import _PageParser
+    parser = _PageParser()
+    parser.feed(
+        '<img src="/download?filename=sample">'
+        '<iframe src="/preview?file=sample"></iframe>'
+        '<source src="/asset?path=sample">'
+        '<object data="/open?document=sample"></object>'
+        '<embed src="/load?template=sample">'
+        '<area href="/view?file=sample">'
+        '<img srcset="/small?file=1 1x, /large?file=2 2x">'
+    )
+    expected = {
+        "/download?filename=sample",
+        "/preview?file=sample",
+        "/asset?path=sample",
+        "/open?document=sample",
+        "/load?template=sample",
+        "/view?file=sample",
+        "/small?file=1",
+        "/large?file=2",
+    }
+    assert expected.issubset(set(parser.links))
+
