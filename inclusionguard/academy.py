@@ -21,7 +21,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 ACADEMY_SUFFIX = ".web-security-academy.net"
-USER_AGENT = "InclusionGuard/1.2 (+authorized PortSwigger Web Security Academy lab testing)"
+USER_AGENT = "InclusionGuard/2.3.0 (+authorized PortSwigger Web Security Academy lab testing)"
 MAX_RESPONSE_BYTES = 2_000_000
 PASSWD_RE = re.compile(rb"(?m)^root:[^:\r\n]*:0:0:")
 
