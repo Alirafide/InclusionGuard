@@ -426,3 +426,12 @@ def test_redact_url_removes_url_userinfo_and_sensitive_query_values():
     assert "top-secret" not in safe
     assert "example.test" in safe
     assert "file=public" in safe
+
+
+def test_redact_url_masks_sensitive_rest_path_values():
+    safe = AutoScanner._redact_url(
+        "https://example.test/download/access_token/top-secret/password/private-value"
+    )
+    assert "top-secret" not in safe
+    assert "private-value" not in safe
+    assert "%5BREDACTED%5D" in safe
