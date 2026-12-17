@@ -10,10 +10,10 @@ InclusionGuard is distributed as an architecture-independent `.deb` package. It 
 
 ## Install
 
-Download `inclusionguard_2.3.1-1_all.deb` from the [GitHub Releases page](https://github.com/Sp2ceT0ch/InclusionGuard/releases), then run:
+Download `inclusionguard_3.0.0-1_all.deb` from the [GitHub Releases page](https://github.com/Sp2ceT0ch/InclusionGuard/releases), then run:
 
 ```bash
-sudo apt install ./inclusionguard_2.3.1-1_all.deb
+sudo apt install ./inclusionguard_3.0.0-1_all.deb
 ```
 
 ## Verify
@@ -36,7 +36,7 @@ inclusionguard --url 'https://authorized.example/?file=fuzz' --no-live
 ## Update
 
 ```bash
-sudo apt install ./inclusionguard_2.3.1-1_all.deb
+sudo apt install ./inclusionguard_3.0.0-1_all.deb
 ```
 
 ## Remove
@@ -53,6 +53,6 @@ sudo apt-get install -y dpkg-dev python3
 bash packaging/build-deb.sh
 ```
 
-The builder writes `dist/inclusionguard_2.3.1-1_all.deb` and validates package metadata. The package installs Python modules under `/usr/lib/python3/dist-packages/inclusionguard`, the executable at `/usr/bin/inclusionguard`, the man page at `/usr/share/man/man1/inclusionguard.1`, and documentation under `/usr/share/doc/inclusionguard/`.
+The builder writes `dist/inclusionguard_3.0.0-1_all.deb` and validates package metadata. The package also installs inclusionguard-gui and inclusionguard-post-json launchers. Optional GUI/PDF support is recommended through python3-tk and python3-reportlab. The package installs Python modules under `/usr/lib/python3/dist-packages/inclusionguard`, the executable at `/usr/bin/inclusionguard`, the man page at `/usr/share/man/man1/inclusionguard.1`, and documentation under `/usr/share/doc/inclusionguard/`.
 
 The CLI still requires the operator to confirm authorization before target requests are sent.
