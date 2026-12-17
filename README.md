@@ -1,14 +1,23 @@
-# InclusionGuard Professional 2.1.0
+# InclusionGuard Professional 2.2.0
 
-**Automatic, bounded LFI / Path Traversal assessment with passive RFI candidate discovery.**
+**Automatic web parameter discovery, explicit parameter fuzzing, and bounded LFI / path-traversal assessment.**
 
-InclusionGuard helps developers and authorized security testers identify file-inclusion risk. Supply one HTTP(S) URL; it discovers a limited number of same-origin pages and parameters, runs low-sensitivity checks, and creates a JSON or HTML report.
+InclusionGuard is a compact command-line security testing tool for developers and authorized security testers. Supply a URL. It discovers same-origin pages and candidate parameters, or you can point it at one exact parameter by using the literal value `fuzz`.
 
-> **Authorization required.** Only scan systems you own or have explicit written permission to assess. The scanner asks for confirmation before sending requests.
+> **Authorization required.** Use only on systems you own or have explicit written permission to assess. The tool asks for confirmation before sending test requests.
 
-## Quick start
+## What's new in 2.2.0?
 
-Python 3.10+ is required. Runtime has no third-party dependencies.
+- Explicit path parameter fuzzing: `/image=fuzz` selects the `image` path parameter.
+- Explicit query parameter fuzzing: `?image=fuzz` selects the `image` query parameter.
+- Focused mode: only explicitly marked parameters are tested; unrelated candidates are skipped.
+- Safe URL encoding and preservation of other path/query components.
+- Reports show which parameter was selected by the marker.
+- Expanded regression tests, examples, and terminal/report output documentation.
+
+## Installation
+
+Python 3.10+; no third-party runtime dependencies.
 
 ### Linux / macOS
 ```bash
@@ -26,49 +35,143 @@ python -m pip install --upgrade pip
 python -m pip install .
 ```
 
-## Run
+## Quick start
 
 ```bash
 inclusionguard --help
 inclusionguard --payloads
 inclusionguard --wordlists
-inclusionguard --url "https://staging.example.test/" --lfi --output reports/lfi.html
-inclusionguard --url "https://staging.example.test/" --rfi --output reports/rfi.json
+inclusionguard --url "https://staging.example.test/" --lfi --output reports/scan.html
 ```
 
-The compact CLI exposes only `--url`, `--help`, `--payloads`, `--wordlists`, `--lfi`, `--rfi`, and `--output`. LFI is the default mode if neither scan switch is provided. LFI and RFI switches are mutually exclusive.
+The compact CLI exposes `--url`, `--help`, `--payloads`, `--wordlists`, `--lfi`, `--rfi`, and `--output`. LFI is the default mode. LFI and RFI switches are mutually exclusive.
 
-## Automatic workflow
+## Explicit parameter fuzzing
 
-1. Validate the HTTP(S) URL and pin the scan to its exact scheme, host, and port.
-2. Resolve the hostname and block non-public destinations except localhost lab targets.
-3. Crawl a limited number of same-origin HTML pages; ignore cross-origin links and redirects.
-4. Collect query-string and GET-form parameter names, then supplement them with a built-in parameter wordlist.
-5. Run bounded GET-only LFI canary checks.
-6. Compare responses against baselines and report narrow indicators without storing raw response bodies.
-7. Save JSON or escaped standalone HTML with evidence, request counts, notes, and remediation advice.
+The special value `fuzz` is a marker, not a payload. It tells InclusionGuard exactly which parameter value to replace with built-in low-sensitivity test values.
+
+### 1. Path-style parameter
+
+Input:
+```text
+https://example.com/image=fuzz
+```
+Command:
+```bash
+inclusionguard --url "https://example.com/image=fuzz" --lfi --output image-fuzz.html
+```
+The scanner identifies the `image` parameter in the path segment and tests only that parameter.
+
+### 2. Nested path parameter, preserving query fields
+
+```bash
+inclusionguard --url "https://example.com/gallery/image=fuzz?size=small" --lfi --output gallery-image.json
+```
+Only `image` is replaced. The `/gallery/` route and `size=small` query value are preserved.
+
+### 3. Query-string parameter
+
+```bash
+inclusionguard --url "https://example.com/view?image=fuzz&size=small" --lfi --output query-image.html
+```
+Only the `image` query parameter is tested; `size=small` is left unchanged.
+
+### 4. Another parameter name
+
+```bash
+inclusionguard --url "https://example.com/download?filename=fuzz" --lfi --output filename-report.json
+```
+
+### 5. Automatic discovery without a marker
+
+```bash
+inclusionguard --url "https://staging.example.test/" --lfi --output auto-discovery.html
+```
+Without a marker, the scanner crawls a small number of same-origin pages, collects query and GET-form parameter names, then checks a limited built-in candidate list.
+
+### 6. Passive RFI candidate discovery
+
+```bash
+inclusionguard --url "https://staging.example.test/view?image=fuzz" --rfi --output rfi-candidates.json
+```
+RFI mode lists potential file/URL parameters only. It does not inject arbitrary external URLs, trigger callbacks, or claim RFI is verified.
+
+## Command reference
+
+| Argument | Purpose |
+|---|---|
+| `--help` | Show supported arguments |
+| `--url URL` | Target URL |
+| `--lfi` | Bounded LFI / path-traversal canary checks |
+| `--rfi` | Passive RFI candidate discovery |
+| `--payloads` | Print low-sensitivity built-in canaries |
+| `--wordlists` | Print parameter candidates |
+| `--output FILE` | Save JSON; use `.html` or `.htm` for HTML |
+
+## Example terminal output
+
+Illustrative example only; counts depend on the target response:
+
+```text
+$ inclusionguard --url "https://example.com/image=fuzz" --lfi --output image-fuzz.html
+Confirm you own https://example.com/image=fuzz or have explicit permission to test it? [y/N]: y
+{
+  "target": "https://example.com/image=fuzz",
+  "mode": "lfi",
+  "pages_discovered": 1,
+  "parameters_discovered": 1,
+  "requests_sent": 5,
+  "findings": [],
+  "notes": [
+    "Explicit fuzz marker detected for: image. Only these marked parameter(s) are tested.",
+    "No low-sensitivity canary was observed. This does not prove the target is free of LFI/path-traversal vulnerabilities."
+  ]
+}
+[+] Report saved: /work/image-fuzz.html
+```
+
+## Example finding output
+
+Illustrative JSON schema, not a claim that example.com is vulnerable:
+
+```json
+{
+  "type": "LFI / Path Traversal",
+  "severity": "High",
+  "confidence": "High",
+  "url": "https://example.com/image=[REDACTED_CANARY]",
+  "parameter": "image",
+  "payload_label": "low-sensitivity canary variant 1",
+  "status_code": 200,
+  "evidence": "Response contained a low-sensitivity OS canary indicator; response body was not stored.",
+  "remediation": "Canonicalize paths, enforce an allowlisted base directory, reject traversal after decoding, and run with least privilege."
+}
+```
+
+## Report formats
+
+- `.json`: machine-readable report for automation.
+- `.html` / `.htm`: standalone report with summary metrics, findings, evidence descriptions, and remediation.
+- Other extensions are written as JSON.
 
 ## Safety boundaries
 
-- Default caps: 12 pages and 100 HTTP requests, with rate limiting, timeout, and bounded response reads.
-- Built-in LFI probes are restricted to low-sensitivity OS-identification canaries such as `/etc/hostname` and Windows `win.ini`.
+- Authorization confirmation is required.
+- Default caps: 12 pages and 100 HTTP requests, with rate limiting, timeouts, and bounded response reads.
+- LFI probes use only low-sensitivity OS-identification canaries such as `/etc/hostname` and Windows `win.ini`.
 - No password databases, private keys, application secrets, cloud metadata, log poisoning, file writes, code execution, or destructive tests.
 - GET requests only; forms are discovered but never submitted.
 - Cross-origin navigation and redirects are blocked.
-- Reports do not include raw response bodies or authorization cookies.
+- Raw response bodies and authorization cookies are not written to reports.
 - Public hostnames resolving to private, loopback, link-local, multicast, or reserved addresses are blocked. Localhost is allowed for local test labs.
-
-## RFI limitation
-
-`--rfi` currently performs **passive candidate discovery only**. It lists parameters that may carry file or URL values; it does not inject arbitrary remote URLs, trigger callbacks, or claim that RFI is verified. Active RFI verification requires a unique HTTPS canary controlled by the tester and a separately scoped workflow.
 
 ## Understanding results
 
-A canary match is evidence that needs manual validation, not proof of exploitability in every context. A negative result does not prove the application is secure. JavaScript-rendered routes, POST/JSON bodies, authenticated workflows, blind/time-based behavior, and application-specific routing are not covered by the automatic CLI.
+A canary match is evidence requiring manual validation, not universal proof of exploitability. A negative result does not prove the application is secure. JavaScript-rendered routes, POST/JSON bodies, authenticated workflows, blind/time-based behavior, and application-specific routing are outside this compact automatic scanner's coverage.
 
 ## Legacy modules
 
-The existing PortSwigger Academy, CTF, and developer canary modules remain in the source tree with their own scope controls and regression tests. The top-level CLI is intentionally simplified.
+PortSwigger Academy, CTF, and developer canary modules remain in the source tree with their own scope controls and regression tests.
 
 ## Development
 
@@ -77,17 +180,16 @@ python -m compileall -q inclusionguard tests
 python -m pytest -q
 python -m build
 ```
-
-CI runs compilation, tests, and package builds across Python 3.10–3.13.
+CI runs Python 3.10–3.13.
 
 ## Project layout
 
-- `inclusionguard/autoscan.py` — automatic scanner and report models
+- `inclusionguard/autoscan.py` — automatic scanner, fuzz markers, report models
 - `inclusionguard/cli.py` — compact CLI
-- `inclusionguard/scanner.py` — scoped canary verification engine
+- `inclusionguard/scanner.py` — scoped canary engine
 - `inclusionguard/academy.py` — PortSwigger Academy profiles
-- `inclusionguard/ctf.py` — bounded CTF helper mode
-- `inclusionguard/reporting.py` — escaped HTML reports
+- `inclusionguard/ctf.py` — bounded CTF helper
+- `inclusionguard/reporting.py` — escaped HTML reporting
 - `tests/` — regression and local integration tests
 
 MIT License. See [LICENSE](LICENSE).

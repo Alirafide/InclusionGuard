@@ -120,3 +120,32 @@ def test_local_end_to_end_lfi_canary_scan(tmp_path, monkeypatch):
         server.shutdown()
         thread.join(timeout=3)
         server.server_close()
+
+
+def test_path_fuzz_marker_extracts_named_path_parameter():
+    marker = AutoScanner._extract_fuzz_markers("https://example.test/image=fuzz")
+    assert marker == [("path", 1, "image")]
+
+
+def test_path_fuzz_marker_replaces_only_selected_segment():
+    url = "https://example.test/gallery/image=fuzz?size=small"
+    result = AutoScanner._set_path_param(url, "image", "../../../../etc/hostname")
+    assert result == "https://example.test/gallery/image=..%2F..%2F..%2F..%2Fetc%2Fhostname?size=small"
+    assert "size=small" in result
+    assert "image=fuzz" not in result
+
+
+def test_query_fuzz_marker_is_detected_and_parameterized():
+    marker = AutoScanner._extract_fuzz_markers("https://example.test/view?image=fuzz&size=small")
+    assert marker == [("query", "image", "image")]
+    result = AutoScanner._set_param("https://example.test/view?image=fuzz&size=small", "image", "canary")
+    assert "image=canary" in result
+    assert "size=small" in result
+
+
+def test_explicit_marker_does_not_expand_to_unrelated_parameter_candidates():
+    scanner = AutoScanner.__new__(AutoScanner)
+    scanner._path_markers = {}
+    scanner.explicit_fuzz = True
+    scanner._explicit_marker_specs = [("path", 1, "image")]
+    assert scanner._parameter_url("https://example.test/image=fuzz", "image", "safe") == "https://example.test/image=safe"
