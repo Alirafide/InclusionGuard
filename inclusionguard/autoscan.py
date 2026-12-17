@@ -220,10 +220,11 @@ body{{font:15px/1.55 system-ui,sans-serif;margin:2rem;background:#f4f6fa;color:#
 
 
 class AutoScanner:
-    def __init__(self, url: str, mode: str = "lfi", output: str | Path = "inclusionguard-report.json", progress_callback: Callable[[dict[str, object]], None] | None = None):
+    def __init__(self, url: str, mode: str = "lfi", output: str | Path = "inclusionguard-report.json", progress_callback: Callable[[dict[str, object]], None] | None = None, control=None):
         # Attach the observer before validation so the live monitor can show
         # setup work (URL parsing and target-scope validation) as it happens.
         self.progress_callback = progress_callback
+        self.control = control
         self.progress = 0
         self._completed_probes = 0
         self._planned_probes = 0
@@ -286,6 +287,8 @@ class AutoScanner:
         return (p.scheme.lower(), p.hostname.lower().rstrip("."), port) == self.origin
 
     def _request(self, url: str):
+        if self.control is not None:
+            self.control.checkpoint()
         if not self._in_scope(url):
             raise ScopeError(f"Blocked out-of-scope URL: {url}")
         self._check_dns_scope(self.origin[1])
@@ -551,6 +554,8 @@ class AutoScanner:
             pending: tuple[str, bytes, str] | None = None
             self._emit("parameter_start", "Testing parameter", parameter=param, endpoint=self._redact_url(endpoint), marker_kind=marker_kind or "discovered")
             for index, payload in enumerate(LFI_PAYLOADS):
+                if self.control is not None:
+                    self.control.checkpoint()
                 if self.requests >= self.max_requests:
                     return False
                 probe_url = self._parameter_url(endpoint, param, payload, marker_kind)
