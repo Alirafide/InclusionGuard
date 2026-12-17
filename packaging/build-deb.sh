@@ -9,7 +9,7 @@ for tool in dpkg-deb install gzip sed python3 mktemp; do
   fi
 done
 
-for required in pyproject.toml inclusionguard/__init__.py inclusionguard/cli.py inclusionguard/monitor.py README.md CHANGELOG.md LICENSE packaging/control packaging/copyright packaging/changelog packaging/inclusionguard packaging/inclusionguard.1; do
+for required in pyproject.toml inclusionguard/__init__.py inclusionguard/cli.py inclusionguard/monitor.py inclusionguard/gui.py inclusionguard/postscan.py README.md CHANGELOG.md LICENSE docs/V3-PLATFORM.md packaging/control packaging/copyright packaging/changelog packaging/inclusionguard packaging/inclusionguard.1; do
   if [[ ! -f "$ROOT/$required" ]]; then
     echo "Required project file is missing: $required" >&2
     exit 1
