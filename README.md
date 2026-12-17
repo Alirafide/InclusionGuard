@@ -1,12 +1,12 @@
-# InclusionGuard Professional 2.2.1
+# InclusionGuard Professional 2.3.0
 
-**Automatic web parameter discovery, explicit parameter fuzzing, and bounded LFI / path-traversal assessment.**
+**Focused web parameter discovery, corroborated LFI canary verification, and bounded RFI candidate assessment.**\n\n**Project maintainer:** [Sp2ceT0ch](https://github.com/Sp2ceT0ch)
 
 InclusionGuard is a compact command-line security testing tool for developers and authorized security testers. Supply a URL. It discovers same-origin pages and candidate parameters, or point it at one exact parameter by assigning the literal value `fuzz` to **any parameter name you choose**. The name `image` used in some examples is illustrative only; it is not required or hard-coded.
 
 > **Authorization required.** Use only on systems you own or have explicit written permission to assess. The tool asks for confirmation before sending test requests.
 
-## What's new in 2.2.0?
+## What's new in 2.3.0?\n\n- Expanded automatic parameter checks to cover the full built-in candidate inventory within the global request budget.\n- Separated observed parameters, candidate names, and parameters actually tested in the report.\n- Require two distinct traversal representations to return matching canary-shaped evidence before reporting LFI.\n- Reduced heuristic confidence for hostname-shaped responses and restricted that heuristic to text responses.\n- Clarified what the automatic crawler does and does not discover.
 
 - Generic explicit path parameter fuzzing: `/<parameter>=fuzz` selects whichever path parameter name you supply.
 - Generic explicit query parameter fuzzing: `?<parameter>=fuzz` selects whichever query parameter name you supply.
@@ -158,7 +158,7 @@ Illustrative JSON schema, not a claim that example.com is vulnerable:
 ## Safety boundaries
 
 - Authorization confirmation is required.
-- Default caps: 12 pages and 100 HTTP requests, with rate limiting, timeouts, and bounded response reads.
+- Default caps: 12 pages and 100 HTTP requests, with rate limiting, timeouts, and bounded response reads. The global request cap can stop a long candidate sweep early; the report distinguishes observed names from names actually tested.
 - LFI probes use only low-sensitivity OS-identification canaries such as `/etc/hostname` and Windows `win.ini`.
 - No password databases, private keys, application secrets, cloud metadata, log poisoning, file writes, code execution, or destructive tests.
 - GET requests only; forms are discovered but never submitted.
@@ -168,7 +168,7 @@ Illustrative JSON schema, not a claim that example.com is vulnerable:
 
 ## Understanding results
 
-A canary match is evidence requiring manual validation, not universal proof of exploitability. A negative result does not prove the application is secure. JavaScript-rendered routes, POST/JSON bodies, authenticated workflows, blind/time-based behavior, and application-specific routing are outside this compact automatic scanner's coverage.
+A canary match is corroborated evidence requiring manual validation, not universal proof of exploitability. Hostname-shaped responses are treated as medium-confidence heuristics and must repeat identically across two distinct traversal representations. A negative result does not prove the application is secure. JavaScript-rendered routes, POST/JSON bodies, authenticated workflows, blind/time-based behavior, and application-specific routing are outside this compact automatic scanner's coverage.
 
 ## Legacy modules
 
@@ -185,7 +185,7 @@ CI runs Python 3.10–3.13.
 
 ## Project layout
 
-- `inclusionguard/autoscan.py` — automatic scanner, fuzz markers, report models
+- `inclusionguard/autoscan.py` — automatic scanner, generic fuzz markers, corroborated canary checks, report models
 - `inclusionguard/cli.py` — compact CLI
 - `inclusionguard/scanner.py` — scoped canary engine
 - `inclusionguard/academy.py` — PortSwigger Academy profiles
@@ -193,4 +193,4 @@ CI runs Python 3.10–3.13.
 - `inclusionguard/reporting.py` — escaped HTML reporting
 - `tests/` — regression and local integration tests
 
-MIT License. See [LICENSE](LICENSE).
+MIT License. See [LICENSE](LICENSE). Project maintenance and release coordination: **Sp2ceT0ch**.
