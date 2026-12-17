@@ -437,3 +437,69 @@ def test_redact_url_masks_sensitive_rest_path_values():
     assert "top-secret" not in safe
     assert "private-value" not in safe
     assert "%5BREDACTED%5D" in safe
+
+def test_get_form_fields_are_assigned_to_their_action_endpoints(monkeypatch):
+    scanner = AutoScanner("http://localhost/", output="unused.json")
+    scanner.delay = 0
+    root = scanner.base
+    search_url = "http://localhost/search"
+    lookup_url = "http://localhost/lookup"
+    responses = {
+        root: (
+            200,
+            "text/html; charset=utf-8",
+            b"""
+            <html><body>
+              <form action="/search" method="get">
+                <input name="query"><input name="page">
+              </form>
+              <form action="/lookup" method="GET">
+                <input name="filename">
+              </form>
+            </body></html>
+            """,
+        ),
+        search_url: (200, "text/plain", b"search endpoint"),
+        lookup_url: (200, "text/plain", b"lookup endpoint"),
+    }
+
+    def fake_request(url):
+        scanner.requests += 1
+        return responses[url]
+
+    monkeypatch.setattr(scanner, "_request", fake_request)
+    endpoints = scanner.discover()
+
+    assert endpoints[root] == set()
+    assert endpoints[search_url] == {"query", "page"}
+    assert endpoints[lookup_url] == {"filename"}
+
+
+def test_get_form_fields_merge_into_an_endpoint_discovered_before_its_form():
+    scanner = AutoScanner("http://localhost/", output="unused.json")
+    scanner.delay = 0
+    root = scanner.base
+    source_url = "http://localhost/source"
+    target_url = "http://localhost/target"
+    responses = {
+        root: (
+            200,
+            "text/html; charset=utf-8",
+            b'<a href="/target">target</a><a href="/source">source</a>',
+        ),
+        target_url: (200, "text/plain", b"target page"),
+        source_url: (
+            200,
+            "text/html; charset=utf-8",
+            b'<form action="/target" method="get"><input name="document"></form>',
+        ),
+    }
+
+    def fake_request(url):
+        scanner.requests += 1
+        return responses[url]
+
+    scanner._request = fake_request
+    endpoints = scanner.discover()
+
+    assert endpoints[target_url] == {"document"}
