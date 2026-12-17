@@ -320,8 +320,8 @@ class AutoScanner:
             if (
                 candidate
                 and len(candidate) <= 255
-                and "\\n" not in candidate
-                and "\\r" not in candidate
+                and "\n" not in candidate
+                and "\r" not in candidate
                 and candidate[0].isalnum()
                 and all(ch.isalnum() or ch in ".-_" for ch in candidate)
                 and candidate.lower() not in baseline_lower
@@ -437,5 +437,5 @@ class AutoScanner:
         if self.output.suffix.lower() in {".html", ".htm"}:
             self.output.write_text(report.to_html(), encoding="utf-8")
         else:
-            self.output.write_text(report.to_json() + "\\n", encoding="utf-8")
+            self.output.write_text(report.to_json() + "\n", encoding="utf-8")
         return report
