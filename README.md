@@ -145,12 +145,12 @@ RFI mode lists potential file/URL parameters only. It does not inject arbitrary 
 | `--wordlists` | Print parameter candidates |
 | `--inspect-payloads` | Inspect built-in canaries without sending requests |
 | `--history` | List local scan history |
+| `--output FILE` | Save JSON, HTML, or SARIF |
 | `--pdf-output FILE` | Export a PDF report (optional ReportLab dependency) |
 | `--gui` | Launch the desktop GUI |
+| `--no-live` | Disable live terminal monitoring for quiet automation |
 
 The separate `inclusionguard-post-json` command requires a JSON template and the explicit `--allow-post` opt-in.
-| `--output FILE` | Save JSON; use `.html` / `.htm` for HTML or `.sarif` for SARIF 2.1.0 |
-| `--no-live` | Disable live terminal monitoring for quiet automation |
 
 ## Example terminal output
 
