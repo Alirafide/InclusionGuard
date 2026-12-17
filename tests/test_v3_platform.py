@@ -54,6 +54,31 @@ def test_history_checkpoint_resume_and_summary(tmp_path):
         history.resumable(scan_id)
 
 
+def test_completed_history_records_cannot_be_rewound_or_rewritten(tmp_path):
+    history = ScanHistory(tmp_path / "immutable-history.sqlite3")
+    scan_id = history.create("https://example.test", "lfi")
+    history.finish(scan_id, {"findings": 1, "requests_sent": 4})
+
+    original = history.get(scan_id)
+    with pytest.raises(ValueError, match="immutable"):
+        history.checkpoint(scan_id, {"progress": 10}, status="interrupted")
+    with pytest.raises(ValueError, match="already completed"):
+        history.finish(scan_id, {"findings": 99, "requests_sent": 500})
+
+    current = history.get(scan_id)
+    assert current["status"] == "completed"
+    assert current["summary"] == original["summary"]
+    assert current["updated_at"] == original["updated_at"]
+
+
+def test_history_updates_unknown_ids_still_raise_key_error(tmp_path):
+    history = ScanHistory(tmp_path / "missing-history.sqlite3")
+    with pytest.raises(KeyError):
+        history.checkpoint(404, {"progress": 10}, status="paused")
+    with pytest.raises(KeyError):
+        history.finish(404, {"findings": 0})
+
+
 def test_scan_control_pause_resume_stop():
     control = ScanControl()
     control.pause()
