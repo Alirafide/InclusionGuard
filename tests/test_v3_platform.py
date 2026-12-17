@@ -75,9 +75,10 @@ def test_plugin_registry_redacts_sensitive_event_fields():
     assert seen[0]["status"] == 200
 
 
-def test_post_json_requires_opt_in_and_exact_marker():
+def test_post_json_requires_opt_in_and_exact_marker(monkeypatch):
     with pytest.raises(PermissionError):
         JsonPostProbe("https://example.test/api")
+    monkeypatch.setattr("socket.getaddrinfo", lambda *a, **k: [(None, None, None, None, ("127.0.0.1", 0))])
     probe = JsonPostProbe("http://localhost/api", allow_post=True)
     with pytest.raises(ValueError):
         probe.send({"file": "ordinary"}, "../../../../../../../../etc/hostname")
