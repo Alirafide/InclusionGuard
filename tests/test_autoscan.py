@@ -214,3 +214,21 @@ def test_changing_hostname_like_responses_are_not_reported_as_lfi(tmp_path, monk
     assert report.requests_sent == len(PARAMETER_WORDS) * len(LFI_PAYLOADS)
     assert report.requests_sent <= scanner.max_requests
     assert report.parameters_discovered == 1
+
+def test_sarif_report_is_valid_structure_and_redacts_raw_body():
+    import json
+    from inclusionguard.autoscan import AutoReport, Finding
+    report = AutoReport("https://example.test/?file=fuzz", "lfi", "now")
+    report.findings.append(Finding(
+        "LFI / Path Traversal", "High", "High",
+        "https://example.test/?file=%5BREDACTED_CANARY%5D",
+        "file", "canary pair", 200,
+        "Two distinct traversal representations returned a canary indicator.",
+        "Use an allowlisted base directory."
+    ))
+    sarif = json.loads(report.to_sarif())
+    assert sarif["version"] == "2.1.0"
+    assert sarif["runs"][0]["tool"]["driver"]["name"] == "InclusionGuard"
+    assert sarif["runs"][0]["results"][0]["ruleId"] == "IG-LFI-001"
+    assert "raw response" not in report.to_sarif().lower()
+
