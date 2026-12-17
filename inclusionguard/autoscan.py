@@ -306,10 +306,12 @@ class AutoScanner:
         if self.requests >= self.max_requests:
             self._emit("request_skipped", "Request budget exhausted", url=safe_url)
             return None, "", b""
+        time.sleep(self.delay)
+        if self.control is not None:
+            self.control.checkpoint()
         self.requests += 1
         request_number = self.requests
         self._emit("request_start", "Sending same-origin GET request", url=safe_url, request=request_number)
-        time.sleep(self.delay)
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html,text/plain,*/*;q=0.2"})
         try:
             with self._opener.open(req, timeout=self.timeout) as response:
@@ -662,6 +664,8 @@ class AutoScanner:
             report.notes.append("A canary match is strong evidence for manual validation, not a substitute for confirming impact in the application owner's test environment.")
         elif self.mode == "lfi":
             report.notes.append("No repeatable low-sensitivity canary was observed. This does not prove the target is free of LFI/path-traversal vulnerabilities.")
+        if self.control is not None:
+            self.control.checkpoint()
         report.requests_sent = self.requests
         report.finished_at = datetime.now(timezone.utc).isoformat()
         self.output.parent.mkdir(parents=True, exist_ok=True)
