@@ -108,6 +108,7 @@ class Finding:
     status_code: int | None
     evidence: str
     remediation: str
+    confidence_score: int = 0
 
 
 @dataclass
@@ -220,10 +221,11 @@ body{{font:15px/1.55 system-ui,sans-serif;margin:2rem;background:#f4f6fa;color:#
 
 
 class AutoScanner:
-    def __init__(self, url: str, mode: str = "lfi", output: str | Path = "inclusionguard-report.json", progress_callback: Callable[[dict[str, object]], None] | None = None):
+    def __init__(self, url: str, mode: str = "lfi", output: str | Path = "inclusionguard-report.json", progress_callback: Callable[[dict[str, object]], None] | None = None, control=None):
         # Attach the observer before validation so the live monitor can show
         # setup work (URL parsing and target-scope validation) as it happens.
         self.progress_callback = progress_callback
+        self.control = control
         self.progress = 0
         self._completed_probes = 0
         self._planned_probes = 0
@@ -286,6 +288,8 @@ class AutoScanner:
         return (p.scheme.lower(), p.hostname.lower().rstrip("."), port) == self.origin
 
     def _request(self, url: str):
+        if self.control is not None:
+            self.control.wait_if_paused()
         if not self._in_scope(url):
             raise ScopeError(f"Blocked out-of-scope URL: {url}")
         self._check_dns_scope(self.origin[1])
@@ -512,7 +516,7 @@ class AutoScanner:
                 return "hostname-like canary content", "Medium"
         return None
 
-    def scan(self):
+    def scan(self, post_json: dict | None = None, json_key: str | None = None):
         # Emit the initial state explicitly: monotonic setters intentionally do
         # not re-emit an unchanged value, while the monitor contract starts at 0.
         self._emit("progress", "Scan initialized", percent=0, requests=self.requests)
@@ -660,6 +664,19 @@ class AutoScanner:
             report.notes.append("RFI mode is passive candidate discovery only; it does not inject external URLs or perform callback tests.")
             report.notes.append("Potential file/URL parameter names (observed and built-in candidates): " + ", ".join(self._candidate_names(observed)[:60]))
 
+        if post_json is not None:
+            if not json_key:
+                raise ValueError("--json-key is required when --post-json is used.")
+            self._emit("stage", "Running explicit JSON POST canary checks", stage="post-json")
+            from .postscan import scan_json_post
+            post_findings = scan_json_post(self, post_json, json_key, baseline=self._baseline.get(self.base, b""))
+            for item in post_findings:
+                report.findings.append(Finding(
+                    item["type"], item["severity"], item["confidence"], item["url"],
+                    item["parameter"], item["payload_label"], item["status_code"],
+                    item["evidence"], item["remediation"], item.get("confidence_score", 0),
+                ))
+            report.notes.append("Explicit JSON POST mode was enabled by the operator; only the selected existing scalar key was changed and only same-origin requests were sent.")
         if report.findings:
             report.notes.append("A canary match is strong evidence for manual validation, not a substitute for confirming impact in the application owner's test environment.")
         elif self.mode == "lfi":
@@ -668,7 +685,10 @@ class AutoScanner:
         report.finished_at = datetime.now(timezone.utc).isoformat()
         self.output.parent.mkdir(parents=True, exist_ok=True)
         suffix = self.output.suffix.lower()
-        if suffix in {".html", ".htm"}:
+        if suffix == ".pdf":
+            from .pdf_report import write_pdf_report
+            write_pdf_report(report, self.output)
+        elif suffix in {".html", ".htm"}:
             self.output.write_text(report.to_html(), encoding="utf-8")
         elif suffix == ".sarif":
             self.output.write_text(report.to_sarif() + "\n", encoding="utf-8")
