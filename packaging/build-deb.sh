@@ -39,7 +39,7 @@ install -m 0644 "$ROOT/CHANGELOG.md" "$STAGE/usr/share/doc/inclusionguard/CHANGE
 install -m 0644 "$ROOT/LICENSE" "$STAGE/usr/share/doc/inclusionguard/LICENSE"
 install -m 0644 "$ROOT/packaging/copyright" "$STAGE/usr/share/doc/inclusionguard/copyright"
 install -m 0644 "$ROOT/packaging/inclusionguard.1" "$STAGE/usr/share/man/man1/inclusionguard.1"
-for doc in INSTALL-DEB LIVE-MONITOR ROADMAP EXAMPLES; do
+for doc in INSTALL-DEB LIVE-MONITOR ROADMAP EXAMPLES V3-PLATFORM; do
   source="$ROOT/docs/$doc.md"
   if [[ -f "$source" ]]; then
     install -m 0644 "$source" "$STAGE/usr/share/doc/inclusionguard/docs/$doc.md"
