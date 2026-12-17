@@ -134,7 +134,7 @@ Confirm you own https://example.com/filename=fuzz or have explicit permission to
   "parameter_candidates": 1,
   "parameters_tested": 1,
   "tested_parameter_names": ["filename"],
-  "requests_sent": 3,
+  "requests_sent": 5,
   "findings": [],
   "notes": [
     "Explicit fuzz marker detected for: filename. Only those exact marker locations are tested.",
