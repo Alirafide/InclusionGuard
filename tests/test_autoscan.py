@@ -240,3 +240,28 @@ def test_canary_inventory_has_two_independent_unix_and_windows_variants():
     assert any("%5c" in item for item in lower)
     assert any(chr(92) in item for item in lower)
 
+
+def test_windows_canary_requires_and_accepts_both_windows_representations(tmp_path, monkeypatch):
+    scanner = AutoScanner(
+        "http://localhost/?file=fuzz",
+        output=tmp_path / "windows.json",
+    )
+    scanner.delay = 0
+    scanner.discover = lambda: {scanner.base: {"file"}}
+    scanner._baseline = {scanner.base: b"baseline page"}
+    tested = []
+
+    def windows_response(url):
+        scanner.requests += 1
+        tested.append(url)
+        if "win.ini" in url.lower():
+            return 200, "text/plain", b"[fonts]\n"
+        return 404, "text/plain", b"not found"
+
+    monkeypatch.setattr(scanner, "_request", windows_response)
+    report = scanner.scan()
+    assert len(report.findings) == 1
+    assert report.findings[0].parameter == "file"
+    assert report.findings[0].confidence == "High"
+    assert len(tested) == 4
+
