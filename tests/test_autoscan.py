@@ -232,3 +232,11 @@ def test_sarif_report_is_valid_structure_and_redacts_raw_body():
     assert sarif["runs"][0]["results"][0]["ruleId"] == "IG-LFI-001"
     assert "raw response" not in report.to_sarif().lower()
 
+
+def test_canary_inventory_has_two_independent_unix_and_windows_variants():
+    lower = [item.lower() for item in LFI_PAYLOADS]
+    assert sum("etc/hostname" in item for item in lower) == 2
+    assert sum("win.ini" in item for item in lower) == 2
+    assert any("%5c" in item for item in lower)
+    assert any("\\\\" in item for item in lower)
+
