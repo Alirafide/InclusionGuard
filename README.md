@@ -30,7 +30,18 @@ InclusionGuard is a compact command-line security testing tool for developers an
 
 Python 3.10+; no third-party runtime dependencies.
 
-### Linux / macOS
+### Debian / Ubuntu (.deb — recommended)
+
+Download the architecture-independent `inclusionguard_2.3.0-1_all.deb` package from [GitHub Releases](https://github.com/Sp2ceT0ch/InclusionGuard/releases), then install it with APT:
+
+```bash
+sudo apt install ./inclusionguard_2.3.0-1_all.deb
+inclusionguard --help
+```
+
+Remove it with `sudo apt remove inclusionguard`. See [Debian package installation](docs/INSTALL-DEB.md) for requirements and troubleshooting.
+
+### Other Linux distributions / macOS
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
@@ -41,7 +52,7 @@ python -m pip install .
 ### Windows PowerShell
 ```powershell
 py -3 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\\.venv\\Scripts\\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install .
 ```
@@ -117,7 +128,7 @@ RFI mode lists potential file/URL parameters only. It does not inject arbitrary 
 | `--rfi` | Passive RFI candidate discovery |
 | `--payloads` | Print low-sensitivity built-in canaries |
 | `--wordlists` | Print parameter candidates |
-| `--output FILE` | Save JSON; use `.html` or `.htm` for HTML |
+| `--output FILE` | Save JSON; use `.html` / `.htm` for HTML or `.sarif` for SARIF 2.1.0 |
 
 ## Example terminal output
 
