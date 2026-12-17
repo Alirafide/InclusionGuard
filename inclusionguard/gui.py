@@ -9,6 +9,7 @@ from tkinter import messagebox, filedialog, ttk
 from .autoscan import AutoScanner
 from .control import ScanControl, ScanCancelled
 from .history import ScanHistory
+from .payloads import PayloadInspector
 
 
 class InclusionGuardApp:
@@ -37,6 +38,8 @@ class InclusionGuardApp:
         ttk.Button(controls, text="Pause", command=self.pause).pack(side="left", padx=3)
         ttk.Button(controls, text="Resume", command=self.resume).pack(side="left", padx=3)
         ttk.Button(controls, text="Cancel", command=self.cancel).pack(side="left", padx=3)
+        ttk.Button(controls, text="Payload Inspector", command=self.inspect_payloads).pack(side="left", padx=3)
+        ttk.Button(controls, text="Scan History", command=self.show_history).pack(side="left", padx=3)
         self.progress = ttk.Progressbar(frame, maximum=100); self.progress.pack(fill="x", pady=6)
         self.status = tk.StringVar(value="Ready — use only on explicitly authorized targets.")
         ttk.Label(frame, textvariable=self.status).pack(anchor="w")
@@ -46,6 +49,16 @@ class InclusionGuardApp:
     def _append(self, message):
         self.log.configure(state="normal"); self.log.insert("end", message + "\n")
         self.log.see("end"); self.log.configure(state="disabled")
+
+    def inspect_payloads(self):
+        self._append("PAYLOAD INSPECTOR — bundled low-sensitivity canaries only")
+        for item in PayloadInspector.inventory():
+            self._append(f"{item.index}. [{item.risk}] {item.family}: {item.value}")
+
+    def show_history(self):
+        self._append("SCAN HISTORY — newest first")
+        for item in ScanHistory().list(limit=20):
+            self._append(f"#{item['id']} {item['created_at']} {item['mode']} {item['target']} | requests={item['requests_sent']} findings={item['findings']}")
 
     def start(self):
         target = self.url.get().strip()
