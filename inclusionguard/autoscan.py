@@ -158,6 +158,7 @@ class AutoReport:
                 "properties": {
                     "severity": finding.severity,
                     "confidence": finding.confidence,
+                    "confidenceScore": finding.confidence_score,
                     "parameter": finding.parameter,
                     "httpStatus": finding.status_code,
                     "probe": finding.payload_label,
@@ -299,7 +300,7 @@ class AutoScanner:
             return None, "", b""
         self.requests += 1
         request_number = self.requests
-        self._emit("request_start", "Sending same-origin GET request", url=safe_url, request=request_number)
+        self._emit("request_start", "Sending same-origin GET request", method="GET", url=safe_url, request=request_number)
         time.sleep(self.delay)
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html,text/plain,*/*;q=0.2"})
         try:
@@ -666,6 +667,8 @@ class AutoScanner:
             report.notes.append("Potential file/URL parameter names (observed and built-in candidates): " + ", ".join(self._candidate_names(observed)[:60]))
 
         if post_json is not None:
+            if self.mode != "lfi":
+                raise ValueError("JSON POST canary scanning is available only in LFI mode.")
             if not json_key:
                 raise ValueError("--json-key is required when --post-json is used.")
             self._emit("stage", "Running explicit JSON POST canary checks", stage="post-json")
