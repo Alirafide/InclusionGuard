@@ -22,9 +22,9 @@ def write_pdf_report(report: dict, output: str | Path) -> Path:
         if key in report:
             story.append(Paragraph(f"<b>{key.replace('_', ' ').title()}:</b> {escape(str(report[key])[:500])}", styles["BodyText"]))
     story.append(Spacer(1, 12))
-    rows = [["Type", "Severity", "Confidence", "Parameter", "HTTP"]]
+    rows = [["Type", "Severity", "Confidence", "Score", "Parameter", "HTTP"]]
     for finding in report.get("findings", []):
-        rows.append([escape(str(finding.get(k, ""))[:120]) for k in ("type", "severity", "confidence", "parameter", "status_code")])
+        rows.append([escape(str(finding.get(k, ""))[:120]) for k in ("type", "severity", "confidence", "confidence_score", "parameter", "status_code")])
     table = Table(rows, repeatRows=1)
     table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#20304a")),
                                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
