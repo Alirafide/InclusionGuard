@@ -26,14 +26,17 @@ jobs:
       - name: Check out the exact release tag
         uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ github.event.release.tag_name || inputs.tag_name }}
+          ref: ${{ github.event_name == 'release' && format('refs/tags/{0}', github.event.release.tag_name) || github.ref }}
           fetch-depth: 0
 
       - name: Validate release tag and source version
         id: release
         env:
+          EVENT_NAME: ${{ github.event_name }}
           EVENT_TAG: ${{ github.event.release.tag_name }}
           INPUT_TAG: ${{ inputs.tag_name }}
+          CREATE_RELEASE: ${{ inputs.create_release }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           TAG_NAME="${EVENT_TAG:-$INPUT_TAG}"
@@ -41,18 +44,37 @@ jobs:
             echo "Invalid or missing release tag: '$TAG_NAME'" >&2
             exit 1
           fi
-          git fetch --force origin "refs/tags/$TAG_NAME:refs/tags/$TAG_NAME"
-          TAG_COMMIT="$(git rev-parse "$TAG_NAME^{commit}")"
-          HEAD_COMMIT="$(git rev-parse HEAD)"
-          if [[ "$TAG_COMMIT" != "$HEAD_COMMIT" ]]; then
-            echo "Checked-out commit does not match tag $TAG_NAME." >&2
-            exit 1
-          fi
           VERSION="$(sed -n 's/^version = "\([^"]*\)"/\1/p' pyproject.toml | head -n1)"
           TAG_VERSION="${TAG_NAME#v}"
           if [[ "$VERSION" != "$TAG_VERSION" ]]; then
             echo "Tag version $TAG_VERSION does not match project version $VERSION." >&2
             exit 1
+          fi
+          if git ls-remote --exit-code origin "refs/tags/$TAG_NAME" >/dev/null 2>&1; then
+            git fetch --force origin "refs/tags/$TAG_NAME:refs/tags/$TAG_NAME"
+            TAG_COMMIT="$(git rev-parse "$TAG_NAME^{commit}")"
+            HEAD_COMMIT="$(git rev-parse HEAD)"
+            if [[ "$TAG_COMMIT" != "$HEAD_COMMIT" ]]; then
+              echo "Tag $TAG_NAME does not point to the checked-out source commit." >&2
+              exit 1
+            fi
+          else
+            if [[ "$EVENT_NAME" != "workflow_dispatch" || "$CREATE_RELEASE" != "true" ]]; then
+              echo "Tag $TAG_NAME does not exist. Tag creation requires workflow_dispatch with create_release=true." >&2
+              exit 1
+            fi
+            if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+              echo "Manual release tag creation is allowed only from the main branch." >&2
+              exit 1
+            fi
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG_NAME" -f "sha=$GITHUB_SHA"
+            git fetch --force origin "refs/tags/$TAG_NAME:refs/tags/$TAG_NAME"
+            TAG_COMMIT="$(git rev-parse "$TAG_NAME^{commit}")"
+            HEAD_COMMIT="$(git rev-parse HEAD)"
+            if [[ "$TAG_COMMIT" != "$HEAD_COMMIT" ]]; then
+              echo "New tag $TAG_NAME does not resolve to the validated main commit." >&2
+              exit 1
+            fi
           fi
           echo "tag_name=$TAG_NAME" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
