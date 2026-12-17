@@ -52,9 +52,35 @@ class _PageParser(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        if tag == "a" and attrs.get("href"):
+        if tag in {"a", "area"} and attrs.get("href"):
             self.links.append(attrs["href"])
-        elif tag == "form":
+
+        # File and document handlers frequently expose parameterized routes in
+        # resource attributes rather than in ordinary anchor links.
+        resource_attributes = {
+            "img": ("src",),
+            "iframe": ("src",),
+            "frame": ("src",),
+            "source": ("src",),
+            "script": ("src",),
+            "link": ("href",),
+            "video": ("src", "poster"),
+            "audio": ("src",),
+            "object": ("data",),
+            "embed": ("src",),
+        }
+        for attribute in resource_attributes.get(tag, ()):
+            value = attrs.get(attribute)
+            if value:
+                self.links.append(value)
+
+        if tag == "img" and attrs.get("srcset"):
+            for candidate in attrs["srcset"].split(","):
+                value = candidate.strip().split()
+                if value:
+                    self.links.append(value[0])
+
+        if tag == "form":
             self._action = attrs.get("action") or ""
             self._method = (attrs.get("method") or "get").lower()
             self._names = []
