@@ -358,6 +358,42 @@ class AutoScanner:
         return endpoints
 
     @staticmethod
+    def _is_sensitive_parameter(name: str) -> bool:
+        normalized = urllib.parse.unquote(name).strip().lower().replace("-", "_")
+        exact = {
+            "token", "access_token", "refresh_token", "id_token", "secret",
+            "client_secret", "password", "passwd", "api_key", "apikey",
+            "access_key", "session", "sessionid", "session_id", "auth",
+            "authorization", "credential", "credentials", "signature", "sig", "jwt",
+        }
+        return (
+            normalized in exact
+            or normalized.endswith(("_token", "_secret", "_password", "_passwd", "_key", "_session", "_credential", "_signature"))
+        )
+
+    @classmethod
+    def _redact_url(cls, url: str) -> str:
+        """Mask credential-like values in report URLs while leaving request URLs intact."""
+        parsed = urllib.parse.urlsplit(url)
+        path_segments = []
+        for segment in parsed.path.split("/"):
+            if "=" in segment:
+                raw_name, raw_value = segment.split("=", 1)
+                if cls._is_sensitive_parameter(raw_name):
+                    segment = raw_name + "=" + urllib.parse.quote("[REDACTED]", safe="")
+            path_segments.append(segment)
+        query = []
+        for name, value in urllib.parse.parse_qsl(parsed.query, keep_blank_values=True):
+            query.append((name, "[REDACTED]" if cls._is_sensitive_parameter(name) else value))
+        return urllib.parse.urlunsplit((
+            parsed.scheme,
+            parsed.netloc,
+            "/".join(path_segments),
+            urllib.parse.urlencode(query, doseq=True),
+            "",
+        ))
+
+    @staticmethod
     def _candidate_names(observed: set[str] | list[str]) -> list[str]:
         """Return observed names first, then the built-in candidate inventory."""
         result: list[str] = []
@@ -399,11 +435,12 @@ class AutoScanner:
         return None
 
     def scan(self):
-        report = AutoReport(self.base, self.mode, datetime.now(timezone.utc).isoformat())
+        report = AutoReport(self._redact_url(self.base), self.mode, datetime.now(timezone.utc).isoformat())
         report.notes.extend([
             "Authorization is required: run only against systems you own or have explicit permission to test.",
             "Explicit fuzz markers accept any parameter name using /<parameter>=fuzz or ?<parameter>=fuzz.",
             "Same-origin GET requests only; forms are discovered but never submitted and redirects are not followed.",
+            "Credential-like values in query and path parameters are redacted from reports; actual request values are not changed.",
             "Automatic discovery covers URL query fields, same-origin links, and GET-form field names.",
             "POST/JSON bodies, cookies, authorization headers, JavaScript-only routes, and authenticated workflows are outside automatic discovery coverage.",
             "LFI probes use low-sensitivity OS-identification canaries only.",
@@ -448,7 +485,7 @@ class AutoScanner:
                         "LFI / Path Traversal",
                         "High",
                         confidence,
-                        self._parameter_url(endpoint, param, "[REDACTED_CANARY]", marker_kind),
+                        self._redact_url(self._parameter_url(endpoint, param, "[REDACTED_CANARY]", marker_kind)),
                         param,
                         f"low-sensitivity canary variants {pending[2]} and {index + 1}",
                         status,
