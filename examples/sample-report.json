@@ -5,7 +5,7 @@
   "finished_at": "2026-12-17T12:00:02+00:00",
   "pages_discovered": 1,
   "parameters_discovered": 1,
-  "requests_sent": 5,
+  "requests_sent": 3,
   "findings": [],
   "notes": [
     "Authorization is required: run only against systems you own or have explicit permission to test.",
