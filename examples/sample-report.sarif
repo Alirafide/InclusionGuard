@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "InclusionGuard",
+          "semanticVersion": "2.3.0",
+          "informationUri": "https://github.com/Sp2ceT0ch/InclusionGuard",
+          "rules": [
+            {
+              "id": "IG-LFI-001",
+              "name": "LocalFileInclusion",
+              "shortDescription": {
+                "text": "Corroborated local file inclusion or path traversal canary."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            }
+          ]
+        }
+      },
+      "results": [],
+      "properties": {
+        "target": "https://app.example.test/",
+        "mode": "lfi",
+        "pagesDiscovered": 1,
+        "parametersDiscovered": 1,
+        "parameterCandidates": 24,
+        "parametersTested": 1,
+        "requestsSent": 4,
+        "notes": [
+          "Illustrative sample only; no real target was tested."
+        ]
+      }
+    }
+  ]
+}
