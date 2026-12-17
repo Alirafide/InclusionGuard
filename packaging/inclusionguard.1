@@ -1,0 +1,48 @@
+.TH INCLUSIONGUARD 1 "December 2026" "InclusionGuard 2.3.0" "User Commands"
+.SH NAME
+inclusionguard \\- focused LFI and path-traversal assessment tool
+.SH SYNOPSIS
+.B inclusionguard
+.BR --help
+.br
+.B inclusionguard
+.BR --url " URL"
+.RI [ options ]
+.SH DESCRIPTION
+InclusionGuard discovers same-origin web parameters and performs bounded, low-sensitivity local file inclusion and path-traversal canary checks on systems the operator owns or is explicitly authorized to test.
+.SH OPTIONS
+.TP
+.B --url URL
+Target URL. Use a path or query parameter with the literal value
+.B fuzz
+to select that exact parameter.
+.TP
+.B --lfi
+Run bounded LFI and path-traversal canary checks.
+.TP
+.B --rfi
+Run passive RFI candidate discovery only.
+.TP
+.B --payloads
+List built-in low-sensitivity canary payloads.
+.TP
+.B --wordlists
+List built-in parameter candidates.
+.TP
+.B --output FILE
+Write a report. The .html and .htm extensions select HTML; .sarif selects SARIF 2.1.0; otherwise JSON is used.
+.TP
+.B --help
+Show command help.
+.SH EXAMPLES
+.nf
+inclusionguard --help
+inclusionguard --payloads
+inclusionguard --url "https://staging.example.test/view?file=fuzz" --lfi --output report.html
+.fi
+.SH SAFETY
+Only test systems you own or have explicit written authorization to assess. The program requests authorization confirmation before sending test requests.
+.SH AUTHOR
+Maintained by Sp2ceT0ch.
+.SH SEE ALSO
+.BR dpkg (1)

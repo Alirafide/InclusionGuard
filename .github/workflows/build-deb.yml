@@ -1,0 +1,53 @@
+name: Build and publish Debian package
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: Existing release tag, or a new tag to create
+        required: true
+        default: v2.3.0
+
+permissions:
+  contents: write
+
+jobs:
+  build-deb:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Build architecture-independent Debian package
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev python3
+          bash packaging/build-deb.sh
+
+      - name: Inspect package metadata
+        run: |
+          dpkg-deb --info dist/inclusionguard_*_all.deb
+          dpkg-deb --contents dist/inclusionguard_*_all.deb
+
+      - name: Install and smoke-test package
+        run: |
+          sudo apt-get install -y ./dist/inclusionguard_*_all.deb
+          inclusionguard --help
+          inclusionguard --payloads
+
+      - name: Publish package to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.event.release.tag_name || inputs.tag_name }}
+        run: |
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" dist/*.deb --clobber
+          else
+            gh release create "$TAG_NAME" dist/*.deb \
+              --title "InclusionGuard $TAG_NAME" \
+              --generate-notes
+          fi
