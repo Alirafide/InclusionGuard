@@ -518,6 +518,13 @@ class AutoScanner:
         return None
 
     def scan(self, post_json: dict | None = None, json_key: str | None = None):
+        if post_json is not None:
+            if self.mode != "lfi":
+                raise ValueError("JSON POST canary scanning is available only in LFI mode.")
+            if not json_key:
+                raise ValueError("--json-key is required when --post-json is used.")
+            from .postscan import _replace_json_path
+            _replace_json_path(post_json, json_key, LFI_PAYLOADS[0])
         # Emit the initial state explicitly: monotonic setters intentionally do
         # not re-emit an unchanged value, while the monitor contract starts at 0.
         self._emit("progress", "Scan initialized", percent=0, requests=self.requests)
@@ -667,10 +674,6 @@ class AutoScanner:
             report.notes.append("Potential file/URL parameter names (observed and built-in candidates): " + ", ".join(self._candidate_names(observed)[:60]))
 
         if post_json is not None:
-            if self.mode != "lfi":
-                raise ValueError("JSON POST canary scanning is available only in LFI mode.")
-            if not json_key:
-                raise ValueError("--json-key is required when --post-json is used.")
             self._emit("stage", "Running explicit JSON POST canary checks", stage="post-json")
             from .postscan import scan_json_post
             post_findings = scan_json_post(self, post_json, json_key, baseline=self._baseline.get(self.base, b""))
