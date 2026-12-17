@@ -14,6 +14,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
+from typing import Callable
 
 USER_AGENT = "InclusionGuard/2.3.0 (+authorized, non-destructive assessment)"
 MAX_BODY = 750_000
@@ -217,7 +218,7 @@ body{{font:15px/1.55 system-ui,sans-serif;margin:2rem;background:#f4f6fa;color:#
 
 
 class AutoScanner:
-    def __init__(self, url: str, mode: str = "lfi", output: str | Path = "inclusionguard-report.json"):
+    def __init__(self, url: str, mode: str = "lfi", output: str | Path = "inclusionguard-report.json", progress_callback: Callable[[dict[str, object]], None] | None = None):
         try:
             p = urllib.parse.urlsplit(url)
             port = p.port
@@ -230,6 +231,10 @@ class AutoScanner:
         self.origin = (p.scheme.lower(), p.hostname.lower().rstrip("."), port or (443 if p.scheme.lower() == "https" else 80))
         self.base = urllib.parse.urlunsplit((p.scheme, p.netloc, p.path or "/", p.query, ""))
         self.mode, self.output = mode, Path(output)
+        self.progress_callback = progress_callback
+        self.progress = 0
+        self._completed_probes = 0
+        self._planned_probes = 0
         self.requests, self.max_requests, self.max_pages = 0, 100, 12
         self.delay, self.timeout = 0.35, 8
         self._baseline: dict[str, bytes] = {}
@@ -238,6 +243,18 @@ class AutoScanner:
         self.explicit_fuzz = bool(self._explicit_marker_specs)
         self._opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPSHandler(context=ssl.create_default_context()))
         self._check_dns_scope(self.origin[1])
+
+    def _emit(self, event: str, message: str = "", **details) -> None:
+        """Send structured, body-free scan telemetry to an optional observer."""
+        if self.progress_callback is not None:
+            self.progress_callback({"event": event, "message": message, **details})
+
+    def _set_progress(self, value: float, message: str = "") -> None:
+        """Publish monotonic progress; 100% is reserved for a saved final report."""
+        value = max(self.progress, min(100, int(value)))
+        if value != self.progress:
+            self.progress = value
+            self._emit("progress", message, percent=value, requests=self.requests)
 
     def _check_dns_scope(self, host: str):
         try:
@@ -265,22 +282,37 @@ class AutoScanner:
         if not self._in_scope(url):
             raise ScopeError(f"Blocked out-of-scope URL: {url}")
         self._check_dns_scope(self.origin[1])
+        safe_url = self._redact_url(url)
         if self.requests >= self.max_requests:
+            self._emit("request_skipped", "Request budget exhausted", url=safe_url)
             return None, "", b""
         self.requests += 1
+        request_number = self.requests
+        self._emit("request_start", "Sending same-origin GET request", url=safe_url, request=request_number)
         time.sleep(self.delay)
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html,text/plain,*/*;q=0.2"})
         try:
             with self._opener.open(req, timeout=self.timeout) as response:
-                return response.status, response.headers.get("Content-Type", ""), response.read(MAX_BODY)
+                body = response.read(MAX_BODY)
+                result = (response.status, response.headers.get("Content-Type", ""), body)
         except urllib.error.HTTPError as exc:
             try:
                 body = exc.read(MAX_BODY)
             except OSError:
                 body = b""
-            return exc.code, exc.headers.get("Content-Type", ""), body
-        except (urllib.error.URLError, TimeoutError, OSError):
-            return None, "", b""
+            result = (exc.code, exc.headers.get("Content-Type", ""), body)
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            result = (None, "", b"")
+            self._emit("request_error", "Network request failed", request=request_number, error=type(exc).__name__)
+        self._emit(
+            "request_result",
+            "Response received" if result[0] is not None else "No HTTP response",
+            request=request_number,
+            status=result[0],
+            content_type=result[1],
+            response_bytes=len(result[2]),
+        )
+        return result
 
     def _join(self, href: str, current: str) -> str | None:
         candidate = urllib.parse.urljoin(current, href)
@@ -351,13 +383,16 @@ class AutoScanner:
         return self._set_param(endpoint, name, value)
 
     def discover(self):
+        self._emit("stage", "Discovering same-origin pages, resources, and parameter names", stage="discovery")
         queue, seen, endpoints = [self.base], set(), {}
         while queue and len(seen) < self.max_pages and self.requests < self.max_requests:
             current = queue.pop(0)
             if current in seen:
                 continue
             seen.add(current)
+            self._emit("page", "Inspecting discovered page", url=self._redact_url(current), page=len(seen), page_limit=self.max_pages)
             status, ctype, body = self._request(current)
+            self._set_progress(5 + 24 * len(seen) / self.max_pages, "Discovery")
             if status is None:
                 continue
             self._baseline[current] = body
@@ -384,6 +419,8 @@ class AutoScanner:
                             queue.append(form_url)
             if status < 400:
                 endpoints[current] = names
+                self._emit("discovery_result", "Page added to scan scope", url=self._redact_url(current), parameters=sorted(names))
+        self._emit("discovery_complete", "Discovery phase completed", pages=len(endpoints), requests=self.requests)
         return endpoints
 
     @staticmethod
@@ -464,6 +501,8 @@ class AutoScanner:
         return None
 
     def scan(self):
+        self._set_progress(0, "Starting scan")
+        self._emit("stage", "Initializing authorized scan", stage="initialization", target=self._redact_url(self.base), mode=self.mode)
         report = AutoReport(self._redact_url(self.base), self.mode, datetime.now(timezone.utc).isoformat())
         report.notes.extend([
             "Authorization is required: run only against systems you own or have explicit permission to test.",
@@ -476,7 +515,9 @@ class AutoScanner:
             "No password databases, private keys, application secrets, cloud metadata, log poisoning, file writes, or code execution are attempted.",
         ])
         endpoints = self.discover()
+        self._set_progress(30, "Discovery complete")
         report.pages_discovered = len(endpoints)
+        self._emit("info", "Discovery summary", pages=len(endpoints), requests=self.requests)
 
         observed = {name for names in endpoints.values() for name in names if name}
         report.parameters_discovered = len(observed)
@@ -494,12 +535,17 @@ class AutoScanner:
 
         def test_parameter(endpoint: str, param: str, marker_kind: str | None = None) -> bool:
             pending: tuple[str, bytes, str] | None = None
+            self._emit("parameter_start", "Testing parameter", parameter=param, endpoint=self._redact_url(endpoint), marker_kind=marker_kind or "discovered")
             for index, payload in enumerate(LFI_PAYLOADS):
                 if self.requests >= self.max_requests:
                     return False
                 probe_url = self._parameter_url(endpoint, param, payload, marker_kind)
+                self._emit("payload", "Executing built-in low-sensitivity canary", parameter=param, payload_index=index + 1, payload_total=len(LFI_PAYLOADS), payload=payload)
 
                 status, ctype, body = self._request(probe_url)
+                self._completed_probes += 1
+                if self._planned_probes:
+                    self._set_progress(30 + 65 * self._completed_probes / self._planned_probes, "LFI canary assessment")
                 if status is None or not 200 <= status < 300:
                     pending = None
                     continue
@@ -521,7 +567,9 @@ class AutoScanner:
                         f"Two distinct traversal representations returned the same canary-shaped evidence ({indicator!r}); response body was not stored.",
                         "Avoid passing user-controlled paths to file APIs. Canonicalize paths, enforce an allowlisted base directory, reject traversal after decoding, and run with least privilege.",
                     ))
+                    self._emit("finding", "Corroborated canary evidence detected", parameter=param, confidence=confidence, status=status, payload_pair=f"{pending[2]} and {index + 1}")
                     return True
+                self._emit("analysis", "Response compared against baseline", parameter=param, payload_index=index + 1, indicator=indicator, confidence=confidence)
                 pending = (indicator, normalized, str(index + 1))
             return False
 
@@ -541,7 +589,10 @@ class AutoScanner:
                             targets.append((endpoint, name, None))
 
             seen_targets: set[tuple[str, str, str | None]] = set()
-            for endpoint, param, marker_kind in targets:
+            unique_targets = list(dict.fromkeys(targets))
+            self._planned_probes = max(1, len(unique_targets) * len(LFI_PAYLOADS))
+            self._emit("stage", "Running bounded LFI/path-traversal canary checks", stage="testing", parameters=len(unique_targets), payloads_per_parameter=len(LFI_PAYLOADS), planned_probes=self._planned_probes)
+            for endpoint, param, marker_kind in unique_targets:
                 key = (endpoint, param, marker_kind)
                 if key in seen_targets:
                     continue
@@ -559,6 +610,8 @@ class AutoScanner:
             if self.requests >= self.max_requests and report.parameters_tested < len(targets):
                 report.notes.append("Stopped at the built-in 100-request safety budget; some candidate parameter checks may remain untested.")
         else:
+            self._set_progress(95, "Passive RFI candidate discovery complete")
+            self._emit("stage", "Completing passive RFI candidate discovery", stage="rfi-discovery")
             report.notes.append("RFI mode is passive candidate discovery only; it does not inject external URLs or perform callback tests.")
             report.notes.append("Potential file/URL parameter names (observed and built-in candidates): " + ", ".join(self._candidate_names(observed)[:60]))
 
@@ -576,4 +629,6 @@ class AutoScanner:
             self.output.write_text(report.to_sarif() + "\n", encoding="utf-8")
         else:
             self.output.write_text(report.to_json() + "\n", encoding="utf-8")
+        self._set_progress(100, "Report saved; scan completed")
+        self._emit("complete", "Scan completed", report=str(self.output.resolve()), requests=report.requests_sent, pages=report.pages_discovered, parameters_tested=report.parameters_tested, findings=len(report.findings))
         return report
