@@ -61,6 +61,7 @@ jobs:
           test -f /usr/lib/python3/dist-packages/inclusionguard/monitor.py
           test -f /usr/share/man/man1/inclusionguard.1
           test -f /usr/share/doc/inclusionguard/docs/LIVE-MONITOR.md
+          test -f /usr/share/doc/inclusionguard/docs/V3-PLATFORM.md
           python3 -c "import inclusionguard; assert inclusionguard.__version__ == '3.0.0'"
           man --pager=cat inclusionguard >/dev/null
       - name: Upload Debian package artifact
