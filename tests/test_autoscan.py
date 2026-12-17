@@ -231,6 +231,9 @@ def test_sarif_report_is_valid_structure_and_redacts_raw_body():
     assert sarif["runs"][0]["tool"]["driver"]["name"] == "InclusionGuard"
     assert sarif["runs"][0]["results"][0]["ruleId"] == "IG-LFI-001"
     assert "raw response" not in report.to_sarif().lower()
+    report.tested_parameter_names.append("file")
+    assert "file" in json.loads(report.to_sarif())["runs"][0]["properties"]["testedParameterNames"]
+    assert "Coverage" in report.to_html()
 
 
 def test_canary_inventory_has_two_independent_unix_and_windows_variants():
