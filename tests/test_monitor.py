@@ -89,3 +89,12 @@ def test_monitor_redacts_embedded_url_credentials_before_validation():
     assert "private-password" not in output
     assert "top-secret" not in output
     assert "example.test" in output
+
+
+def test_cli_reports_malformed_url_without_traceback(monkeypatch, capsys):
+    from inclusionguard.cli import main
+    monkeypatch.setattr("builtins.input", lambda _prompt: "y")
+    assert main(["--url", "http://[invalid"]) == 2
+    error = capsys.readouterr().err
+    assert "[!]" in error
+    assert "Invalid" in error or "IPv6" in error
