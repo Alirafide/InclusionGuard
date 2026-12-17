@@ -1,0 +1,81 @@
+import json
+import pytest
+
+from inclusionguard.detection import AdvancedDetectionEngine
+from inclusionguard.history import ScanControl, ScanHistory
+from inclusionguard.payload_inspector import inspect_payloads
+from inclusionguard.plugins import PluginManager
+from inclusionguard.postscan import JsonPostProbe
+
+
+def test_payload_inspector_only_accepts_builtin_canaries():
+    info = inspect_payloads()
+    assert len(info) == 4
+    assert all(item.risk == "Low" for item in info)
+    with pytest.raises(ValueError):
+        inspect_payloads(["../../etc/passwd"])
+
+
+def test_detection_engine_uses_baseline_and_exposes_confidence_rationale():
+    engine = AdvancedDetectionEngine()
+    assert not engine.analyze(b"same", b"same", "text/plain").detected
+    result = engine.analyze(b"[fonts]", b"normal page", "text/plain")
+    assert result.detected and result.confidence >= 65
+    assert result.evidence[0].response_hash
+
+
+def test_evidence_correlation_caps_single_response():
+    engine = AdvancedDetectionEngine()
+    one = engine.analyze(b"localhost", b"baseline", "text/plain")
+    result = engine.correlate([one])
+    assert result.detected
+    assert result.confidence <= 65
+
+
+def test_history_checkpoint_resume_and_summary(tmp_path):
+    history = ScanHistory(tmp_path / "history.sqlite3")
+    scan_id = history.create("https://example.test", "lfi")
+    history.checkpoint(scan_id, {"completed_items": [1], "pending_items": [2], "progress": 40,
+                                 "authorization": "never-store", "response_body": "secret"})
+    resumed = history.resumable(scan_id)
+    assert resumed["checkpoint"]["progress"] == 40
+    assert "authorization" not in resumed["checkpoint"]
+    assert "response_body" not in resumed["checkpoint"]
+    history.finish(scan_id, {"findings": 0})
+    assert history.get(scan_id)["status"] == "completed"
+    with pytest.raises(ValueError):
+        history.resumable(scan_id)
+
+
+def test_scan_control_pause_resume_stop():
+    control = ScanControl()
+    control.pause()
+    assert control.checkpoint()["should_pause"]
+    control.resume()
+    assert control.state == "running"
+    control.stop()
+    assert control.checkpoint()["should_stop"]
+
+
+def test_plugin_registry_redacts_sensitive_event_fields():
+    manager = PluginManager()
+    seen = []
+    class Plugin:
+        name = "test-plugin"
+        version = "1"
+        def on_event(self, event): seen.append(event)
+    manager.register(Plugin())
+    assert manager.emit({"event": "request", "response_body": "secret", "status": 200}) == []
+    assert "response_body" not in seen[0]
+    assert seen[0]["status"] == 200
+
+
+def test_post_json_requires_opt_in_and_exact_marker():
+    with pytest.raises(PermissionError):
+        JsonPostProbe("https://example.test/api")
+    probe = JsonPostProbe("https://example.test/api", allow_post=True)
+    with pytest.raises(ValueError):
+        probe.send({"file": "ordinary"}, "../../../../../../../../etc/hostname")
+    with pytest.raises(ValueError):
+        probe.send({"file": JsonPostProbe.MARKER, "other": JsonPostProbe.MARKER},
+                   "../../../../../../../../etc/hostname")
