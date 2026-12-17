@@ -83,7 +83,7 @@ Only `template` is replaced. The `/gallery/` route and `size=small` query value 
 ### 3. Query-string parameter
 
 ```bash
-inclusionguard --url "https://example.com/view?file=fuzz&size=small" --lfi --output query-image.html
+inclusionguard --url "https://example.com/view?file=fuzz&size=small" --lfi --output query-file.html
 ```
 Only the `file` query parameter is tested; `size=small` is left unchanged.
 
@@ -103,7 +103,7 @@ Without a marker, the scanner crawls a small number of same-origin pages, collec
 ### 6. Passive RFI candidate discovery
 
 ```bash
-inclusionguard --url "https://staging.example.test/view?image=fuzz" --rfi --output rfi-candidates.json
+inclusionguard --url "https://staging.example.test/view?source=fuzz" --rfi --output rfi-candidates.json
 ```
 RFI mode lists potential file/URL parameters only. It does not inject arbitrary external URLs, trigger callbacks, or claim RFI is verified.
 
@@ -124,18 +124,21 @@ RFI mode lists potential file/URL parameters only. It does not inject arbitrary 
 Illustrative example only; counts depend on the target response:
 
 ```text
-$ inclusionguard --url "https://example.com/image=fuzz" --lfi --output image-fuzz.html
-Confirm you own https://example.com/image=fuzz or have explicit permission to test it? [y/N]: y
+$ inclusionguard --url "https://example.com/filename=fuzz" --lfi --output filename-fuzz.html
+Confirm you own https://example.com/filename=fuzz or have explicit permission to test it? [y/N]: y
 {
-  "target": "https://example.com/image=fuzz",
+  "target": "https://example.com/filename=fuzz",
   "mode": "lfi",
   "pages_discovered": 1,
   "parameters_discovered": 1,
-  "requests_sent": 5,
+  "parameter_candidates": 1,
+  "parameters_tested": 1,
+  "tested_parameter_names": ["filename"],
+  "requests_sent": 3,
   "findings": [],
   "notes": [
-    "Explicit fuzz marker detected for: filename. Only these marked parameter(s) are tested.",
-    "No low-sensitivity canary was observed. This does not prove the target is free of LFI/path-traversal vulnerabilities."
+    "Explicit fuzz marker detected for: filename. Only those exact marker locations are tested.",
+    "No repeatable low-sensitivity canary was observed. This does not prove the target is free of LFI/path-traversal vulnerabilities."
   ]
 }
 [+] Report saved: /work/image-fuzz.html
@@ -151,7 +154,7 @@ Illustrative JSON schema, not a claim that example.com is vulnerable:
   "severity": "High",
   "confidence": "High",
   "url": "https://example.com/image=[REDACTED_CANARY]",
-  "parameter": "image",
+  "parameter": "filename",
   "payload_label": "low-sensitivity canary variant 1",
   "status_code": 200,
   "evidence": "Response contained a low-sensitivity OS canary indicator; response body was not stored.",
