@@ -26,13 +26,13 @@ def write_pdf_report(report, destination: str | Path) -> Path:
              Paragraph("Requests: " + str(int(data.get("requests_sent", 0))), styles["BodyText"]),
              Paragraph("Findings: " + str(len(data.get("findings", []))), styles["BodyText"]),
              Spacer(1, 5 * mm), Paragraph("Findings", styles["Heading2"])]
-    rows = [["Type", "Severity", "Confidence", "Parameter", "Evidence"]]
+    rows = [["Type", "Severity", "Confidence", "Score", "Parameter", "Evidence"]]
     for item in data.get("findings", []):
         rows.append([str(item.get("type", "")), str(item.get("severity", "")),
-                     str(item.get("confidence", "")), str(item.get("parameter", "")),
+                     str(item.get("confidence", "")), str(item.get("confidence_score", 0)), str(item.get("parameter", "")),
                      str(item.get("evidence", ""))])
     table = Table([[Paragraph(escape(str(cell)), styles["BodyText"]) for cell in row] for row in rows],
-                  repeatRows=1, colWidths=[30*mm, 20*mm, 23*mm, 25*mm, 75*mm])
+                  repeatRows=1, colWidths=[25*mm, 17*mm, 20*mm, 13*mm, 23*mm, 75*mm])
     table.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#17324d")),
         ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
