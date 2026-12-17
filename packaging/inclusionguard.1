@@ -1,4 +1,4 @@
-.TH INCLUSIONGUARD 1 "December 2026" "InclusionGuard 2.3.1" "User Commands"
+.TH INCLUSIONGUARD 1 "December 2026" "InclusionGuard 3.0.0" "User Commands"
 .SH NAME
 inclusionguard \- focused LFI and path-traversal assessment tool
 .SH SYNOPSIS
@@ -52,3 +52,22 @@ Only test systems you own or have explicit written authorization to assess. The 
 Maintained by Sp2ceT0ch.
 .SH SEE ALSO
 .BR dpkg (1)
+
+.TP
+.B --gui
+Launch the optional Tkinter desktop interface with pause, resume and cancel controls.
+.TP
+.B --inspect-payloads
+Inspect the built-in low-sensitivity canary payload inventory.
+.TP
+.B --post-json FILE --json-key KEY
+Run explicit same-origin JSON POST canary checks against an operator-supplied JSON object and existing scalar key.
+.TP
+.B --history
+List local scan history.
+.TP
+.B --history-id ID
+Display a stored report.
+.TP
+.B --enable-plugins
+Explicitly load installed Python entry-point plugins. Only install trusted plugins.
