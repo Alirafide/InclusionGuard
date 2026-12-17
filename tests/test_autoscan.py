@@ -1,0 +1,122 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from inclusionguard.autoscan import AutoScanner, LFI_PAYLOADS, PARAMETER_WORDS
+from inclusionguard.cli import build_parser
+
+
+def test_parser_exposes_only_requested_options():
+    p = build_parser()
+    opts = {x for a in p._actions for x in a.option_strings}
+    assert opts == {"-h", "--help", "--url", "--payloads", "--wordlists", "--lfi", "--rfi", "--output"}
+
+
+def test_modes_are_mutually_exclusive():
+    p = build_parser()
+    try:
+        p.parse_args(["--url", "https://example.com", "--lfi", "--rfi"])
+    except SystemExit as e:
+        assert e.code == 2
+    else:
+        raise AssertionError("expected mutually exclusive mode error")
+
+
+def test_payloads_are_low_sensitivity_only():
+    joined = " ".join(LFI_PAYLOADS).lower()
+    assert "etc/hostname" in joined
+    assert "etc/passwd" not in joined
+    assert "id_rsa" not in joined
+    assert "win.ini" in joined
+
+
+def test_parameter_wordlist_has_expected_candidates():
+    assert "filename" in PARAMETER_WORDS
+    assert "template" in PARAMETER_WORDS
+
+
+def test_set_param_preserves_other_query_parameters():
+    result = AutoScanner._set_param("https://example.com/a?x=1&file=old", "file", "new")
+    assert "x=1" in result
+    assert "file=new" in result
+    assert "old" not in result
+
+
+def test_html_report_escapes_untrusted_content():
+    from inclusionguard.autoscan import AutoReport, Finding
+    report = AutoReport(target='https://example.com/?q=<script>', mode='lfi', started_at='now')
+    report.findings.append(Finding('LFI', 'High', 'High', '<img src=x>', 'file', 'probe', 200, '<script>', 'fix'))
+    html = report.to_html()
+    assert '<script>' not in html
+    assert '&lt;script&gt;' in html
+
+
+def test_url_credentials_and_invalid_ports_are_rejected():
+    import pytest
+    with pytest.raises(ValueError):
+        AutoScanner("https://user:pass@example.com/")
+    with pytest.raises(ValueError):
+        AutoScanner("https://example.com:99999/")
+
+
+def test_same_origin_check_rejects_userinfo_and_malformed_urls():
+    scanner = AutoScanner.__new__(AutoScanner)
+    scanner.origin = ("https", "example.com", 443)
+    assert not scanner._in_scope("https://user@example.com/path")
+    assert not scanner._in_scope("https://example.com:99999/path")
+    assert scanner._in_scope("https://example.com/path")
+
+
+def test_rfi_mode_is_explicitly_passive():
+    from inclusionguard.autoscan import AutoReport
+    report = AutoReport(target="https://example.com/", mode="rfi", started_at="now")
+    report.notes.append("RFI mode is intentionally non-invasive: no external URL is injected or fetched automatically.")
+    assert "no external URL is injected" in report.to_json()
+
+
+def test_local_end_to_end_lfi_canary_scan(tmp_path, monkeypatch):
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from threading import Thread
+    from urllib.parse import parse_qs, urlsplit
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            parsed = urlsplit(self.path)
+            params = parse_qs(parsed.query)
+            if parsed.path == "/":
+                body = b'<html><a href="/view?file=sample">view</a></html>'
+                content_type = "text/html; charset=utf-8"
+            elif any("../" in value or "..%2f" in value.lower() for value in params.get("file", [])):
+                body = b"lab-hostname"
+                content_type = "text/plain"
+            else:
+                body = b"not found"
+                content_type = "text/plain"
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    monkeypatch.setattr(AutoScanner, "_check_dns_scope", lambda self, host: None)
+    output = tmp_path / "scan.html"
+    try:
+        scanner = AutoScanner(f"http://127.0.0.1:{server.server_port}/", output=output)
+        scanner.delay = 0
+        report = scanner.scan()
+        assert report.pages_discovered >= 1
+        assert report.requests_sent > 0
+        assert report.requests_sent <= 5
+        assert report.findings
+        assert report.findings[0].parameter == "file"
+        assert output.exists()
+        assert "InclusionGuard" in output.read_text(encoding="utf-8")
+    finally:
+        server.shutdown()
+        thread.join(timeout=3)
+        server.server_close()

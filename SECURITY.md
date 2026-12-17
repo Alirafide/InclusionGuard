@@ -1,18 +1,20 @@
 # Security Policy
 
-## Scope
+## Supported use
 
-InclusionGuard is intended for systems you own, CTF instances whose rules permit automated testing, and your own active PortSwigger Web Security Academy labs.
+InclusionGuard is intended for systems you own, CTF instances whose rules permit automated testing, and your own active PortSwigger Web Security Academy labs. Do not scan a third-party system without explicit written authorization.
 
 ## Safety boundaries
 
-- Developer mode uses only owner-configured file markers and static HTTPS canaries.
-- Academy mode is restricted to HTTPS `*.web-security-academy.net` instances and one exact hostname per run.
-- CTF mode requires `--authorized` and an exact `--allow-host`; remote targets must use HTTPS and resolve to public IP addresses. Private/loopback targets require `--allow-private-target` and are intended only for a local lab.
-- CTF and Academy modes send GET requests only, block redirects, cap the request budget, and do not save arbitrary response bodies.
-- RFI testing uses only a static text canary on a separately allowlisted HTTPS domain; no executable canary is included.
-- Session cookies are read from environment variables and are not written to JSON reports.
-- Do not add functionality for broad internet scanning, arbitrary secret-file dumping, internal-network pivoting, code execution, or destructive actions.
+- The compact automatic CLI asks for authorization confirmation before scanning.
+- Automatic mode is pinned to one exact scheme, hostname, and port; cross-origin links and redirects are not followed.
+- Public target names resolving to private, loopback, link-local, multicast, or reserved addresses are blocked. Localhost is permitted for local test labs.
+- Automatic mode uses GET requests only, has a hard request budget, rate limiting, response-size limits, and a short timeout.
+- Built-in LFI probes are limited to low-sensitivity OS-identification canaries. No password database, private-key, application-secret, cloud-metadata, log-poisoning, file-write, or code-execution probes are included.
+- Automatic RFI mode is passive candidate discovery. It does not inject arbitrary remote URLs or perform callbacks.
+- Reports do not store raw response bodies or authorization cookies. HTML report values are escaped before rendering.
+- Legacy Academy and CTF modules retain their own explicit scope controls, request caps, redirect blocking, and no-raw-response reporting.
+- Do not add broad internet scanning, internal-network pivoting, arbitrary secret-file dumping, credential theft, code execution, or destructive actions.
 
 ## Reporting a vulnerability
 
