@@ -10,7 +10,7 @@ from .autoscan import AutoScanner, LFI_PAYLOADS, PARAMETER_WORDS, ScopeError
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="inclusionguard",
-        description="InclusionGuard 2.3.0 — focused LFI/RFI assessment and bounded LFI/RFI assessment for authorized targets.",
+        description="InclusionGuard 2.3.0 — focused LFI and path-traversal assessment for authorized targets.",
         epilog="Examples: --url https://staging.example/file=fuzz OR --url https://staging.example/view?template=fuzz",
     )
     p.add_argument("--url", help="Target URL; use /<parameter>=fuzz or ?<parameter>=fuzz (any parameter name) to select one explicitly")
@@ -19,7 +19,7 @@ def build_parser() -> argparse.ArgumentParser:
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--lfi", action="store_true", help="Run bounded LFI/path-traversal canary checks")
     mode.add_argument("--rfi", action="store_true", help="Run passive RFI candidate discovery (no remote URL injection)")
-    p.add_argument("--output", default="inclusionguard-report.json", help="JSON report path (default: inclusionguard-report.json)")
+    p.add_argument("--output", default="inclusionguard-report.json", help="Output path; .html and .sarif select those report formats (default: JSON)")
     return p
 
 
