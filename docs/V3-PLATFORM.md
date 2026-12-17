@@ -42,7 +42,7 @@ POST is a separate command because a POST endpoint can mutate application state 
     # Call control.pause(), control.resume(), or control.stop() from another thread.
     report = scanner.scan()
 
-pause() takes effect at the next safe request boundary; resume() continues the same in-process scan; stop() raises ScanStopped at the next boundary. A stopped scan is not silently restarted from the beginning.
+pause() takes effect at the next safe request boundary; resume() continues the same in-process scan; stop() raises ScanStopped at the next boundary. A stopped scan is not silently restarted from the beginning. The checkpoint loop re-checks the state after every event wake-up, preventing a pause/resume race from allowing a request to slip through the pause boundary.
 
 ## Plugin contract
 
