@@ -39,6 +39,7 @@ def scan_json_post(scanner, document: dict, key_path: str, *, baseline: bytes = 
     for index, payload in enumerate(LFI_PAYLOADS, 1):
         if scanner.requests >= scanner.max_requests:
             break
+        scanner._check_dns_scope(scanner.origin[1])
         if getattr(scanner, "control", None):
             scanner.control.wait_if_paused()
         body = json.dumps(_replace_json_path(document, key_path, payload)).encode("utf-8")
