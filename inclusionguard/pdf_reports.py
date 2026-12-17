@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 
 def write_pdf_report(report: dict, output: str | Path) -> Path:
@@ -19,11 +20,11 @@ def write_pdf_report(report: dict, output: str | Path) -> Path:
     story = [Paragraph("InclusionGuard Security Assessment", styles["Title"]), Spacer(1, 12)]
     for key in ("target", "mode", "started_at", "finished_at", "requests_sent", "pages_discovered", "parameters_tested"):
         if key in report:
-            story.append(Paragraph(f"<b>{key.replace('_', ' ').title()}:</b> {str(report[key])[:500]}", styles["BodyText"]))
+            story.append(Paragraph(f"<b>{key.replace('_', ' ').title()}:</b> {escape(str(report[key])[:500])}", styles["BodyText"]))
     story.append(Spacer(1, 12))
     rows = [["Type", "Severity", "Confidence", "Parameter", "HTTP"]]
     for finding in report.get("findings", []):
-        rows.append([str(finding.get(k, ""))[:120] for k in ("type", "severity", "confidence", "parameter", "status_code")])
+        rows.append([escape(str(finding.get(k, ""))[:120]) for k in ("type", "severity", "confidence", "parameter", "status_code")])
     table = Table(rows, repeatRows=1)
     table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#20304a")),
                                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
