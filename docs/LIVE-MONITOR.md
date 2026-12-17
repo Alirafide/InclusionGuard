@@ -24,7 +24,7 @@ The progress bar begins at `0%`. It is monotonic and based on completed discover
 
 ```text
 ╔════════════════════════════════════════════════════════════╗
-║                  INCLUSIONGUARD v2.3.1                   ║
+║                  INCLUSIONGUARD v3.0.0                   ║
 ║                    LIVE SCAN MONITOR                      ║
 ╚════════════════════════════════════════════════════════════╝
 [PROGRESS] [--------------------]   0%
