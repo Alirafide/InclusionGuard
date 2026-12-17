@@ -238,5 +238,5 @@ def test_canary_inventory_has_two_independent_unix_and_windows_variants():
     assert sum("etc/hostname" in item for item in lower) == 2
     assert sum("win.ini" in item for item in lower) == 2
     assert any("%5c" in item for item in lower)
-    assert any("\\\\" in item for item in lower)
+    assert any(chr(92) in item for item in lower)
 
