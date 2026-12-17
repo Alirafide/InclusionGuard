@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 from .autoscan import AutoScanner, LFI_PAYLOADS, PARAMETER_WORDS, ScopeError
+from .monitor import ConsoleMonitor
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -20,6 +21,7 @@ def build_parser() -> argparse.ArgumentParser:
     mode.add_argument("--lfi", action="store_true", help="Run bounded LFI/path-traversal canary checks")
     mode.add_argument("--rfi", action="store_true", help="Run passive RFI candidate discovery (no remote URL injection)")
     p.add_argument("--output", default="inclusionguard-report.json", help="Output path; .html and .sarif select those report formats (default: JSON)")
+    p.add_argument("--no-live", action="store_true", help="Disable live terminal monitoring (useful for scripts and quiet automation)")
     return p
 
 
@@ -48,15 +50,23 @@ def main(argv: list[str] | None = None) -> int:
         print("[!] Authorization not confirmed; scan cancelled.", file=sys.stderr)
         return 2
     try:
-        scanner = AutoScanner(args.url, mode=mode_name, output=args.output)
+        monitor = None if args.no_live else ConsoleMonitor(args.url, mode_name)
+        if monitor is not None:
+            monitor.start()
+        scanner = AutoScanner(args.url, mode=mode_name, output=args.output,
+                              progress_callback=monitor)
         report = scanner.scan()
         print(report.to_json())
         print(f"\n[+] Report saved: {Path(args.output).resolve()}")
         return 1 if report.findings else 0
     except KeyboardInterrupt:
+        if "monitor" in locals() and monitor is not None:
+            monitor.fail("Scan interrupted by user; no further requests will be sent.")
         print("\n[!] Scan interrupted by user. No further requests will be sent.", file=sys.stderr)
         return 130
     except (ValueError, ScopeError, OSError) as exc:
+        if "monitor" in locals() and monitor is not None:
+            monitor.fail(str(exc))
         print(f"[!] {exc}", file=sys.stderr)
         return 2
 

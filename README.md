@@ -219,3 +219,8 @@ CI runs Python 3.10–3.13.
 - `tests/` — regression and local integration tests
 
 MIT License. See [LICENSE](LICENSE). Project maintenance and release coordination: **Sp2ceT0ch**.
+
+
+## Live scan monitor
+
+Live scan monitoring is enabled by default. It displays discovery activity, actual canary payloads, HTTP outcomes, response-analysis events, findings, and a progress bar that reaches 100% after the report is saved. Use `--no-live` to disable the monitor in automation. See [Live Scan Monitor](docs/LIVE-MONITOR.md) for details.
