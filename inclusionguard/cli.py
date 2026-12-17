@@ -80,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {item}")
         return 0
     if not args.url:
-        parser.error("--url is required unless --help, --payloads, --inspect-payloads, --history, --gui, --wordlists, or --show-wordlist, --list-plugins is used")
+        parser.error("--url is required unless --help, --payloads, --inspect-payloads, --history, --gui, --wordlists, or --show-wordlist, or --list-plugins is used")
     mode_name = "rfi" if args.rfi else "lfi"  # Safe default is LFI-only.
     monitor = None
     history = None
@@ -136,7 +136,7 @@ def main(argv: list[str] | None = None) -> int:
             monitor.fail("Scan interrupted by user; no further requests will be sent.")
         print("\n[!] Scan interrupted by user. No further requests will be sent.", file=sys.stderr)
         return 130
-    except (ValueError, ScopeError, OSError, RuntimeError) as exc:
+    except (ValueError, ScopeError, OSError, RuntimeError, ImportError) as exc:
         if not scan_completed and history is not None and scan_id is not None:
             try:
                 history.checkpoint(scan_id, {"phase": "interrupted",
