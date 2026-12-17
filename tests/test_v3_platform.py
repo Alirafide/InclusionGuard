@@ -1,4 +1,5 @@
 import json
+import urllib.parse
 import pytest
 
 from inclusionguard.detection import AdvancedDetectionEngine
@@ -6,11 +7,13 @@ from inclusionguard.history import ScanControl, ScanHistory, ScanStopped
 from inclusionguard.payload_inspector import inspect_payloads
 from inclusionguard.plugins import PluginManager
 from inclusionguard.postscan import JsonPostProbe, PostResult, scan_json_template
+from inclusionguard.wordlists import load_lfi_payloads, load_wordlist
+from inclusionguard.autoscan import AutoScanner
 
 
 def test_payload_inspector_only_accepts_builtin_canaries():
     info = inspect_payloads()
-    assert len(info) == 4
+    assert len(info) == 12
     assert all(item.risk == "Low" for item in info)
     with pytest.raises(ValueError):
         inspect_payloads(["../../etc/passwd"])
@@ -145,3 +148,33 @@ def test_history_redacts_sensitive_target_values(tmp_path):
     history = ScanHistory(tmp_path / "history.sqlite3")
     scan_id = history.create("https://example.test/?access_token=secret-value", "lfi")
     assert "secret-value" not in history.get(scan_id)["target"]
+
+
+def test_bundled_wordlists_are_loaded_and_lfi_entries_are_canary_bounded():
+    parameters = load_wordlist("parameters")
+    endpoints = load_wordlist("safe-endpoints")
+    payloads = load_lfi_payloads()
+    assert len(parameters) >= 20
+    assert "/" in endpoints
+    assert len(payloads) == 12
+    assert all(("etc/hostname" in item) or ("Windows/win.ini" in item) for item in payloads)
+    assert not any(token in item.lower() for item in payloads for token in ("passwd", "shadow", "id_rsa", "wp-config", "authorized_keys"))
+
+
+def test_wordlist_loader_rejects_unknown_names():
+    with pytest.raises(ValueError):
+        load_wordlist("../outside.txt")
+
+
+def test_query_parameter_replacement_preserves_duplicate_values():
+    source = "https://example.test/view?file=keep&file=fuzz&file=also-keep"
+    updated = AutoScanner._set_query_marker(source, "file", "../../etc/hostname")
+    values = [value for key, value in urllib.parse.parse_qsl(urllib.parse.urlsplit(updated).query) if key == "file"]
+    assert values == ["keep", "../../etc/hostname", "also-keep"]
+
+
+def test_automatic_query_parameter_replacement_preserves_duplicates():
+    source = "https://example.test/view?file=first&file=second"
+    updated = AutoScanner._set_param(source, "file", "CANARY")
+    values = [value for key, value in urllib.parse.parse_qsl(urllib.parse.urlsplit(updated).query) if key == "file"]
+    assert values == ["CANARY", "second"]

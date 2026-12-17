@@ -64,3 +64,17 @@ SQLite history stores target URLs after credential-like values have been redacte
 - JSON POST scanning is intentionally separate from the default crawler and supports one explicitly marked JSON field per invocation.
 - Pause/resume is cooperative and in-process. Restarting the application does not reconstruct an active HTTP session; only metadata checkpoints are persisted.
 - Plugins are opt-in and run in-process. Only install trusted plugins.
+
+
+## Bundled wordlists
+
+The package includes parameter-name candidates, conservative route candidates, and 12 LFI traversal/encoding representations. Each LFI template resolves only to etc/hostname or Windows/win.ini, never credential stores, private keys, application secrets, cloud metadata, or executable/logging targets.
+
+Inspect lists without sending requests:
+
+    inclusionguard --wordlists
+    inclusionguard --show-wordlist parameters
+    inclusionguard --show-wordlist safe-endpoints
+    inclusionguard --show-wordlist lfi-safe-canaries
+
+The curated lists are original and use OWASP WSTG methodology as guidance. SecLists is cited as a public MIT-licensed reference project, but its full payload collections are not copied into this repository.
