@@ -1,7 +1,7 @@
 """Evidence correlation and transparent confidence scoring for safe canary checks."""
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 import hashlib
 import re
 
@@ -60,7 +60,9 @@ class AdvancedDetectionEngine:
         evidence = tuple(item for detection in valid for item in detection.evidence)
         if not evidence:
             return Detection(False, "Info", 0, "None", ("No evidence to correlate.",), ())
-        if len(valid) >= 2 and all(item.baseline_differs for item in evidence):
+        indicator_sets = [set(item.indicator for item in detection.evidence) for detection in valid]
+        has_matching_indicator = any(indicator_sets[i] & indicator_sets[j] for i in range(len(indicator_sets)) for j in range(i + 1, len(indicator_sets)))
+        if len(valid) >= 2 and has_matching_indicator and all(item.baseline_differs for item in evidence):
             return Detection(True, "High", 90, "High",
                              ("At least two independent probe executions produced matching canary evidence.",
                               "Each response differs from its own baseline; response bodies are not retained."),
