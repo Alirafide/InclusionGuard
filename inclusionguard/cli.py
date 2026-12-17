@@ -63,6 +63,9 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--url is required unless --help, --payloads, --inspect-payloads, --history, --gui, or --wordlists is used")
     mode_name = "rfi" if args.rfi else "lfi"  # Safe default is LFI-only.
     monitor = None
+    history = None
+    scan_id = None
+    scanner = None
     try:
         monitor = None if args.no_live else ConsoleMonitor(args.url, mode_name)
         # Show the live monitor immediately, before waiting for the operator's
@@ -93,12 +96,26 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\n[+] Report saved: {Path(args.output).resolve()}")
         return 1 if report.findings else 0
     except KeyboardInterrupt:
-        if "monitor" in locals() and monitor is not None:
+        if history is not None and scan_id is not None:
+            try:
+                history.checkpoint(scan_id, {"phase": "keyboard-interrupted",
+                    "requests_sent": getattr(scanner, "requests", 0),
+                    "progress": getattr(scanner, "progress", 0)}, status="interrupted")
+            except Exception:
+                pass
+        if monitor is not None:
             monitor.fail("Scan interrupted by user; no further requests will be sent.")
         print("\n[!] Scan interrupted by user. No further requests will be sent.", file=sys.stderr)
         return 130
     except (ValueError, ScopeError, OSError, RuntimeError) as exc:
-        if "monitor" in locals() and monitor is not None:
+        if history is not None and scan_id is not None:
+            try:
+                history.checkpoint(scan_id, {"phase": "interrupted",
+                    "requests_sent": getattr(scanner, "requests", 0),
+                    "progress": getattr(scanner, "progress", 0)}, status="interrupted")
+            except Exception:
+                pass
+        if monitor is not None:
             monitor.fail(str(exc))
         print(f"[!] {exc}", file=sys.stderr)
         return 2
