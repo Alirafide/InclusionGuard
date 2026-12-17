@@ -58,3 +58,20 @@ def test_monitor_failure_does_not_fake_completion():
     assert "[FAILED]" in output
     assert "stopped at 45%" in output
     assert "[####################] 100%" not in output
+
+
+def test_cli_shows_monitor_before_asking_for_authorization(monkeypatch, capsys):
+    from inclusionguard.cli import main
+    seen_before_prompt = {}
+
+    def decline_authorization(_prompt):
+        seen_before_prompt["output"] = capsys.readouterr().out
+        return "n"
+
+    monkeypatch.setattr("builtins.input", decline_authorization)
+    assert main(["--url", "http://localhost/"]) == 2
+    assert "LIVE SCAN MONITOR" in seen_before_prompt["output"]
+    assert "0%" in seen_before_prompt["output"]
+    remaining_output = capsys.readouterr().out
+    assert "[FAILED]" in remaining_output
+    assert "Authorization not confirmed" in remaining_output
