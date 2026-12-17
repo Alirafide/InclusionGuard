@@ -61,7 +61,7 @@ The `.sarif` extension writes a SARIF 2.1.0 document with stable rule identifier
 
 ## Understanding coverage
 
-The JSON, HTML, and SARIF reports separate parameters observed during same-origin crawling from the built-in candidate inventory and the parameters actually tested. The automatic mode covers query strings, same-origin links, and GET-form fields. It does not submit forms, inspect POST/JSON bodies, replay cookies or authorization headers, or execute JavaScript.
+The JSON, HTML, and SARIF reports separate parameters observed during same-origin crawling from the built-in candidate inventory and the parameters actually tested. The automatic mode covers query strings, same-origin links and embedded resource URLs, plus GET-form fields. It does not submit forms, inspect POST/JSON bodies, replay cookies or authorization headers, or execute JavaScript.
 
 ## Illustrative no-finding terminal output
 
