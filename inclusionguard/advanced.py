@@ -47,15 +47,24 @@ class AdvancedDetectionEngine:
 
 def correlate_evidence(items: Iterable[Evidence]) -> Correlation:
     evidence = list(items)
-    variants = {item.payload_variant for item in evidence}
-    fingerprints = {item.response_fingerprint for item in evidence}
-    indicators = {item.indicator for item in evidence}
-    if len(evidence) < 2 or len(variants) < 2 or len(fingerprints) != 1 or len(indicators) != 1:
-        return Correlation(False, 0, "Insufficient", "Independent, matching evidence from two distinct variants is required.", len(evidence))
-    score = 95 if evidence[0].confidence == "High" else 78
-    return Correlation(True, score, "High" if score >= 90 else "Medium",
-                       "Two distinct low-sensitivity variants returned the same response fingerprint and indicator.", len(evidence))
-
+    for index, first in enumerate(evidence):
+        for second in evidence[index + 1:]:
+            if (
+                first.payload_variant != second.payload_variant
+                and first.response_fingerprint == second.response_fingerprint
+                and first.indicator == second.indicator
+            ):
+                score = 95 if first.confidence == second.confidence == "High" else 78
+                return Correlation(
+                    True, score, "High" if score >= 90 else "Medium",
+                    "Two distinct low-sensitivity variants returned the same response fingerprint and indicator.",
+                    len(evidence),
+                )
+    return Correlation(
+        False, 0, "Insufficient",
+        "Independent, matching evidence from two distinct variants is required.",
+        len(evidence),
+    )
 
 def confidence_score(items: Iterable[Evidence]) -> Correlation:
     """Public scoring API; deliberately conservative and deterministic."""
