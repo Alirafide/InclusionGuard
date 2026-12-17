@@ -97,3 +97,59 @@ class JsonPostProbe:
             return PostResult(exc.code, exc.headers.get("Content-Type", ""), len(data), body=data)
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             return PostResult(None, "", 0, type(exc).__name__)
+
+def scan_json_template(target: str, template: dict, allow_post: bool = False) -> dict:
+    """Run one baseline plus at most four built-in canaries; retain no response bodies."""
+    from .detection import AdvancedDetectionEngine
+    probe = JsonPostProbe(target, allow_post=allow_post)
+    parameter = probe.marker_path(template)
+    baseline = probe.send(template, probe.BASELINE)
+    results = [{"probe": "baseline", "status": baseline.status, "response_bytes": baseline.response_bytes}]
+    detections = []
+    for index, payload in enumerate(probe.CANARIES, 1):
+        response = probe.send(template, payload)
+        results.append({"probe": f"canary-{index}", "status": response.status,
+                        "response_bytes": response.response_bytes, "error": response.error})
+        if response.status is not None and 200 <= response.status < 300 and baseline.status is not None:
+            detection = AdvancedDetectionEngine().analyze(response.body, baseline.body, response.content_type)
+            if detection.detected:
+                detections.append(detection)
+    correlated = AdvancedDetectionEngine().correlate(detections)
+    findings = []
+    if correlated.detected and correlated.confidence >= 80:
+        findings.append({"type": "LFI / Path Traversal (JSON POST)", "parameter": parameter,
+                         "severity": correlated.severity, "confidence": correlated.confidence_label,
+                         "confidence_score": correlated.confidence,
+                         "evidence": list(correlated.rationale),
+                         "response_bodies_stored": False})
+    return {"target": target, "method": "POST", "content_type": "application/json",
+            "requests_sent": len(results), "parameter": parameter, "results": results,
+            "findings": findings,
+            "notes": ["POST can change application state; use only on an authorized test endpoint.",
+                      "Exactly one JSON marker field was tested using a baseline and up to four built-in canaries.",
+                      "No cookies or authorization headers were supplied; response bodies were not stored."]}
+
+
+def main(argv=None):
+    import argparse
+    from pathlib import Path
+    parser = argparse.ArgumentParser(prog="inclusionguard-post-json",
+        description="Explicit opt-in, bounded JSON POST canary checks for authorized targets.")
+    parser.add_argument("--url", required=True)
+    parser.add_argument("--template", required=True, help="JSON object file with one value equal to __INCLUSIONGUARD_PROBE__")
+    parser.add_argument("--allow-post", action="store_true", help="Explicitly permit POST requests (may change server state)")
+    args = parser.parse_args(argv)
+    if not args.allow_post:
+        parser.error("--allow-post is required; POST scanning is disabled by default")
+    answer = input("Confirm ownership/authorization AND that POST requests are permitted for this endpoint? [y/N]: ").strip().lower()
+    if answer not in {"y", "yes"}:
+        print("Authorization not confirmed; no POST requests sent.")
+        return 2
+    template = json.loads(Path(args.template).read_text(encoding="utf-8"))
+    result = scan_json_template(args.url, template, allow_post=True)
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 1 if result["findings"] else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
