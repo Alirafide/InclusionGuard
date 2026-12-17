@@ -75,3 +75,17 @@ def test_cli_shows_monitor_before_asking_for_authorization(monkeypatch, capsys):
     remaining_output = capsys.readouterr().out
     assert "[FAILED]" in remaining_output
     assert "Authorization not confirmed" in remaining_output
+
+
+def test_monitor_redacts_embedded_url_credentials_before_validation():
+    stream = io.StringIO()
+    monitor = ConsoleMonitor(
+        "https://space-user:private-password@example.test/?token=top-secret",
+        stream=stream,
+    )
+    monitor.start()
+    output = stream.getvalue()
+    assert "space-user" not in output
+    assert "private-password" not in output
+    assert "top-secret" not in output
+    assert "example.test" in output
