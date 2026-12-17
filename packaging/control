@@ -4,6 +4,7 @@ Section: net
 Priority: optional
 Architecture: all
 Depends: python3 (>= 3.10)
+Recommends: python3-tk, python3-reportlab
 Maintainer: Sp2ceT0ch
 Homepage: https://github.com/Sp2ceT0ch/InclusionGuard
 Description: focused LFI and path-traversal assessment tool
