@@ -79,6 +79,8 @@ Inspect lists without sending requests:
 
 The curated lists are original and use OWASP WSTG methodology as guidance. SecLists is cited as a public MIT-licensed reference project, but its full payload collections are not copied into this repository.
 
+Automatic parameter discovery excludes credential- and session-like names (for example `access_token`, `client_secret`, `api_key`, and `session_id`) so the scanner does not overwrite those values during broad automatic checks. Explicit `fuzz` markers remain limited to the exact location deliberately selected by the operator.
+
 
 ### Explicit plugin loading
 
