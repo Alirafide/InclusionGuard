@@ -4,6 +4,7 @@ from __future__ import annotations
 import ipaddress
 import json
 import socket
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -89,6 +90,9 @@ class JsonPostProbe:
                 return [replace_marker(item) for item in value]
             return canary if value == self.MARKER else value
         body = json.dumps(replace_marker(template), ensure_ascii=False)
+        if len(body.encode("utf-8")) > 65536:
+            raise ValueError("JSON POST template exceeds the 64 KiB safety limit.")
+        time.sleep(0.25)
         req = urllib.request.Request(self.target, data=body.encode("utf-8"),
                                      headers={"Content-Type": "application/json", "Accept": "application/json,text/plain"},
                                      method="POST")
@@ -116,7 +120,7 @@ def scan_json_template(target: str, template: dict, allow_post: bool = False) ->
         response = probe.send(template, payload)
         results.append({"probe": f"canary-{index}", "status": response.status,
                         "response_bytes": response.response_bytes, "error": response.error})
-        if response.status is not None and 200 <= response.status < 300 and baseline.status is not None:
+        if response.status is not None and 200 <= response.status < 300 and baseline.status is not None and 200 <= baseline.status < 300:
             detection = AdvancedDetectionEngine().analyze(response.body, baseline.body, response.content_type)
             if detection.detected:
                 detections.append(detection)
