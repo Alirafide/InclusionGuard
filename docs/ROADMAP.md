@@ -10,6 +10,7 @@ InclusionGuard is a focused command-line tool for authorized LFI and path-traver
 - Low-sensitivity local-file canary checks with repeatable evidence corroboration.
 - Passive RFI candidate inventory in automatic mode.
 - JSON, HTML, and SARIF 2.1.0 reports that do not retain raw response bodies or credential-like URL values.
+- Default-on live CLI monitoring with actual probe/HTTP/analysis telemetry and report-write-gated progress.
 - Separate PortSwigger Web Security Academy and controlled CTF workflows.
 
 ## Known coverage gaps

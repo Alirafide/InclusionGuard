@@ -1,6 +1,6 @@
-.TH INCLUSIONGUARD 1 "December 2026" "InclusionGuard 2.3.0" "User Commands"
+.TH INCLUSIONGUARD 1 "December 2026" "InclusionGuard 2.3.1" "User Commands"
 .SH NAME
-inclusionguard \\- focused LFI and path-traversal assessment tool
+inclusionguard \- focused LFI and path-traversal assessment tool
 .SH SYNOPSIS
 .B inclusionguard
 .BR --help
@@ -9,7 +9,7 @@ inclusionguard \\- focused LFI and path-traversal assessment tool
 .BR --url " URL"
 .RI [ options ]
 .SH DESCRIPTION
-InclusionGuard discovers same-origin web parameters and performs bounded, low-sensitivity local file inclusion and path-traversal canary checks on systems the operator owns or is explicitly authorized to test.
+InclusionGuard discovers same-origin web parameters and performs bounded, low-sensitivity local file inclusion and path-traversal canary checks on systems the operator owns or is explicitly authorized to test. Live terminal monitoring is enabled by default and displays validation, discovery, actual canary probes, HTTP outcomes, and response analysis. Raw response bodies are never displayed.
 .SH OPTIONS
 .TP
 .B --url URL
@@ -32,6 +32,9 @@ List built-in parameter candidates.
 .B --output FILE
 Write a report. The .html and .htm extensions select HTML; .sarif selects SARIF 2.1.0; otherwise JSON is used.
 .TP
+.B --no-live
+Disable live terminal monitoring for quiet scripts and automation.
+.TP
 .B --help
 Show command help.
 .SH EXAMPLES
@@ -39,9 +42,12 @@ Show command help.
 inclusionguard --help
 inclusionguard --payloads
 inclusionguard --url "https://staging.example.test/view?file=fuzz" --lfi --output report.html
+inclusionguard --url "https://staging.example.test/view?file=fuzz" --no-live
 .fi
+.SH PROGRESS
+The progress display starts at 0% and is monotonic. It accounts for completed discovery and probe work within the remaining global request budget. A run that stops early after corroborated evidence marks unused checks as skipped. 100% is displayed only after the selected report file has been written successfully.
 .SH SAFETY
-Only test systems you own or have explicit written authorization to assess. The program requests authorization confirmation before sending test requests.
+Only test systems you own or have explicit written authorization to assess. The program requests authorization confirmation before sending test requests. The automatic scanner uses same-origin GET requests and low-sensitivity OS-identification canaries.
 .SH AUTHOR
 Maintained by Sp2ceT0ch.
 .SH SEE ALSO

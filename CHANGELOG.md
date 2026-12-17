@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.3.1
+- Add default-on live monitoring for validation, DNS/scope checks, discovery, actual canary payloads, HTTP results, analysis, and findings.
+- Make progress monotonic and budget-aware, including early stopping after corroborated evidence.
+- Reserve 100% for successful report writes; failed report writes remain incomplete.
+- Show the current project version in the monitor and synchronize CLI/package metadata.
+- Add tests for request-budget progress, early findings, setup stages, monitor failures, and response-body privacy.
+- Improve Debian documentation/build validation and make release workflows tag/version aware.
+
+
 ## 2.3.0
 - Expand automatic parameter checks to the full built-in candidate list within the fixed request budget.
 - Report observed parameter names, candidate inventory size, and completed parameter checks separately.

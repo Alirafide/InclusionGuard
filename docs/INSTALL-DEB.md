@@ -1,26 +1,19 @@
 # Debian / Ubuntu package installation
 
-InclusionGuard is distributed as an architecture-independent `.deb` package. It installs a system command named `inclusionguard`; no virtual environment or `pip install` is required.
+InclusionGuard is distributed as an architecture-independent `.deb` package. It installs a system command named `inclusionguard`; no virtual environment or manual Python path configuration is required.
 
-## Requirements
+## Requirements and tested environment
 
-- Debian 12 or newer, or Ubuntu 22.04 or newer.
 - Python 3.10 or newer (`python3`).
 - `dpkg` / APT.
+- The CI package job builds and smoke-tests on a GitHub-hosted Ubuntu runner. Debian and Ubuntu releases should satisfy the declared Python dependency; this package has not been individually tested on every derivative distribution.
 
 ## Install
 
-Download `inclusionguard_2.3.0-1_all.deb` from the [GitHub Releases page](https://github.com/Sp2ceT0ch/InclusionGuard/releases), then run:
+Download `inclusionguard_2.3.1-1_all.deb` from the [GitHub Releases page](https://github.com/Sp2ceT0ch/InclusionGuard/releases), then run:
 
 ```bash
-sudo apt install ./inclusionguard_2.3.0-1_all.deb
-```
-
-APT installs the package and checks its Python dependency. If you use `dpkg -i` instead, resolve dependencies with:
-
-```bash
-sudo dpkg -i ./inclusionguard_2.3.0-1_all.deb
-sudo apt-get -f install
+sudo apt install ./inclusionguard_2.3.1-1_all.deb
 ```
 
 ## Verify
@@ -28,6 +21,22 @@ sudo apt-get -f install
 ```bash
 inclusionguard --help
 inclusionguard --payloads
+dpkg -s inclusionguard
+dpkg -L inclusionguard
+python3 -c 'import inclusionguard; print(inclusionguard.__version__)'
+man inclusionguard
+```
+
+The live terminal monitor is enabled by default when a scan runs. Use `--no-live` for quiet scripts:
+
+```bash
+inclusionguard --url 'https://authorized.example/?file=fuzz' --no-live
+```
+
+## Update
+
+```bash
+sudo apt install ./inclusionguard_2.3.1-1_all.deb
 ```
 
 ## Remove
@@ -44,6 +53,6 @@ sudo apt-get install -y dpkg-dev python3
 bash packaging/build-deb.sh
 ```
 
-The package is named `inclusionguard_2.3.0-1_all.deb`. It installs the Python package under `/usr/lib/python3/dist-packages`, the launcher at `/usr/bin/inclusionguard`, and the manual page at `/usr/share/man/man1/inclusionguard.1`.
+The builder writes `dist/inclusionguard_2.3.1-1_all.deb` and validates package metadata. The package installs Python modules under `/usr/lib/python3/dist-packages/inclusionguard`, the executable at `/usr/bin/inclusionguard`, the man page at `/usr/share/man/man1/inclusionguard.1`, and documentation under `/usr/share/doc/inclusionguard/`.
 
-The CLI still requires the operator to confirm authorization before any target requests are sent.
+The CLI still requires the operator to confirm authorization before target requests are sent.

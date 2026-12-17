@@ -3,6 +3,7 @@ from __future__ import annotations
 import sys
 from typing import TextIO
 
+from . import __version__
 from .autoscan import AutoScanner
 
 
@@ -23,12 +24,13 @@ class ConsoleMonitor:
 
     def start(self) -> None:
         self._write("╔════════════════════════════════════════════════════════════╗")
-        self._write("║                    INCLUSIONGUARD                         ║")
+        self._write("║" + f"INCLUSIONGUARD v{__version__}".center(58) + "║")
         self._write("║                    LIVE SCAN MONITOR                      ║")
         self._write("╚════════════════════════════════════════════════════════════╝")
         self._write(f"[INFO] Target: {self.target}")
         self._write(f"[INFO] Mode: {self.mode}")
         self._write("[INFO] Live telemetry enabled; response bodies are never printed.")
+        self._write("[INFO] Authorization confirmation is required before any requests are sent.")
         self._render_progress(0, force=True)
 
     def _render_progress(self, percent: int, force: bool = False) -> None:
@@ -77,6 +79,8 @@ class ConsoleMonitor:
             self._write(f"[WARN] Network request failed ({event.get('error')}); continuing within the request budget.")
         elif kind == "request_skipped":
             self._write("[WARN] Request skipped: safety request budget reached.")
+        elif kind == "probe_skip":
+            self._write(f"[INFO] {message} (remaining work items: {event.get('skipped', 0)})")
         elif kind == "analysis":
             self._write(f"[ANALYSIS] {message}: {event.get('indicator') or 'no canary indicator'} ({event.get('confidence') or 'n/a'})")
         elif kind == "finding":

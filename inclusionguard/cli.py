@@ -4,6 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from . import __version__
 from .autoscan import AutoScanner, LFI_PAYLOADS, PARAMETER_WORDS, ScopeError
 from .monitor import ConsoleMonitor
 
@@ -11,7 +12,7 @@ from .monitor import ConsoleMonitor
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="inclusionguard",
-        description="InclusionGuard 2.3.0 — focused LFI and path-traversal assessment for authorized targets.",
+        description=f"InclusionGuard {__version__} — focused LFI and path-traversal assessment for authorized targets.",
         epilog="Examples: --url https://staging.example/file=fuzz OR --url https://staging.example/view?template=fuzz",
     )
     p.add_argument("--url", help="Target URL; use /<parameter>=fuzz or ?<parameter>=fuzz (any parameter name) to select one explicitly")
@@ -42,17 +43,23 @@ def main(argv: list[str] | None = None) -> int:
     if not args.url:
         parser.error("--url is required unless --help, --payloads, or --wordlists is used")
     mode_name = "rfi" if args.rfi else "lfi"  # Safe default is LFI-only.
-    try:
-        answer = input(f"Confirm you own {args.url} or have explicit permission to test it? [y/N]: ").strip().lower()
-    except EOFError:
-        answer = ""
-    if answer not in {"y", "yes"}:
-        print("[!] Authorization not confirmed; scan cancelled.", file=sys.stderr)
-        return 2
+    monitor = None
     try:
         monitor = None if args.no_live else ConsoleMonitor(args.url, mode_name)
+        # Show the live monitor immediately, before waiting for the operator's
+        # authorization response. No network request is made at this stage.
         if monitor is not None:
             monitor.start()
+        try:
+            safe_target = AutoScanner._redact_url(args.url)
+            answer = input(f"Confirm you own {safe_target} or have explicit permission to test it? [y/N]: ").strip().lower()
+        except EOFError:
+            answer = ""
+        if answer not in {"y", "yes"}:
+            if monitor is not None:
+                monitor.fail("Authorization not confirmed; scan cancelled.")
+            print("[!] Authorization not confirmed; scan cancelled.", file=sys.stderr)
+            return 2
         scanner = AutoScanner(args.url, mode=mode_name, output=args.output,
                               progress_callback=monitor)
         report = scanner.scan()

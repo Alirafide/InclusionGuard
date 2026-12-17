@@ -1,4 +1,4 @@
-# InclusionGuard Professional 2.3.0
+# InclusionGuard Professional 2.3.1
 
 ![CI](https://github.com/Sp2ceT0ch/InclusionGuard/actions/workflows/ci.yml/badge.svg)
 
@@ -9,6 +9,12 @@
 InclusionGuard is a compact command-line security testing tool for developers and authorized security testers. Supply a URL. It discovers same-origin pages and candidate parameters, or point it at one exact parameter by assigning the literal value `fuzz` to **any parameter name you choose**. The name `image` used in some examples is illustrative only; it is not required or hard-coded.
 
 > **Authorization required.** Use only on systems you own or have explicit written permission to assess. The tool asks for confirmation before sending test requests.
+
+## What's new in 2.3.1?
+
+- Default-on live monitoring displays target validation, DNS/scope checks, discovery, actual low-sensitivity canaries, HTTP outcomes, and response analysis.
+- Progress starts at 0%, respects the remaining request budget and early-stop decisions, and reaches 100% only after a successful report write.
+- Raw response bodies are never printed in live output; credential-like URL values remain redacted.
 
 ## What's new in 2.3.0?
 
@@ -32,10 +38,10 @@ Python 3.10+; no third-party runtime dependencies.
 
 ### Debian / Ubuntu (.deb — recommended)
 
-Download the architecture-independent `inclusionguard_2.3.0-1_all.deb` package from [GitHub Releases](https://github.com/Sp2ceT0ch/InclusionGuard/releases), then install it with APT:
+Download the architecture-independent `inclusionguard_2.3.1-1_all.deb` package from [GitHub Releases](https://github.com/Sp2ceT0ch/InclusionGuard/releases), then install it with APT:
 
 ```bash
-sudo apt install ./inclusionguard_2.3.0-1_all.deb
+sudo apt install ./inclusionguard_2.3.1-1_all.deb
 inclusionguard --help
 ```
 
@@ -129,6 +135,7 @@ RFI mode lists potential file/URL parameters only. It does not inject arbitrary 
 | `--payloads` | Print low-sensitivity built-in canaries |
 | `--wordlists` | Print parameter candidates |
 | `--output FILE` | Save JSON; use `.html` / `.htm` for HTML or `.sarif` for SARIF 2.1.0 |
+| `--no-live` | Disable live terminal monitoring for quiet automation |
 
 ## Example terminal output
 
