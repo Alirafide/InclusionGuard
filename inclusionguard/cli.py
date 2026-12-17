@@ -98,15 +98,18 @@ def main(argv: list[str] | None = None) -> int:
             post_document = json.loads(Path(args.post_json).read_text(encoding="utf-8"))
             if not isinstance(post_document, dict):
                 raise ValueError("--post-json must contain a JSON object.")
-        scanner = AutoScanner(args.url, mode=mode_name, output=args.output, progress_callback=monitor)
-        report = scanner.scan(post_json=post_document, json_key=args.json_key)
+        manager = None
         if args.enable_plugins:
             from .plugins import PluginManager
             manager = PluginManager()
             manager.discover(enabled=True)
+            manager.call_hook("before_scan", {"target": safe_target, "mode": mode_name})
+        scanner = AutoScanner(args.url, mode=mode_name, output=args.output, progress_callback=monitor)
+        report = scanner.scan(post_json=post_document, json_key=args.json_key)
+        if manager is not None:
             manager.call_hook("after_scan", {"target": report.target, "mode": report.mode,
-                                              "requests_sent": report.requests_sent,
-                                              "findings": len(report.findings)})
+                                             "requests_sent": report.requests_sent,
+                                             "findings": len(report.findings)})
         history_id = ScanHistory().add(report)
         print(report.to_json())
         print(f"\n[+] Report saved: {Path(args.output).resolve()} | history ID: {history_id}")
