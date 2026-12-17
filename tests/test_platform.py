@@ -120,3 +120,47 @@ def test_pdf_export_creates_nonempty_file(tmp_path):
     }, tmp_path / "report.pdf")
     assert output.is_file()
     assert output.read_bytes().startswith(b"%PDF")
+
+
+
+def test_json_post_scan_sends_bounded_same_origin_requests_and_correlates(tmp_path, monkeypatch):
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from threading import Thread
+    from inclusionguard.autoscan import AutoScanner
+    from inclusionguard.postscan import scan_json_post
+
+    seen = []
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            seen.append((self.command, self.path, self.headers.get("Content-Type")))
+            size = int(self.headers.get("Content-Length", "0"))
+            document = json.loads(self.rfile.read(size))
+            assert document["file"].startswith("..")
+            body = b"node-01"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    monkeypatch.setattr(AutoScanner, "_check_dns_scope", lambda self, host: None)
+    try:
+        scanner = AutoScanner(f"http://localhost:{server.server_port}/api", output=tmp_path / "post.json")
+        scanner.delay = 0
+        scanner._baseline = {scanner.base: b"baseline"}
+        findings = scan_json_post(scanner, {"file": "original", "keep": 1}, "file", baseline=b"baseline")
+        assert len(seen) == len(findings) * 0 + 2
+        assert all(method == "POST" for method, _, _ in seen)
+        assert all(ctype == "application/json" for _, _, ctype in seen)
+        assert findings and findings[0]["confidence_score"] >= 78
+        assert scanner.requests == len(seen)
+    finally:
+        server.shutdown()
+        thread.join(timeout=3)
+        server.server_close()
