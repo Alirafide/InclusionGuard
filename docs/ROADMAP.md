@@ -28,3 +28,15 @@ The compact automatic scanner does not currently inspect POST or JSON request bo
 ## Quality standard
 
 A detection must distinguish observed evidence from a heuristic, preserve the exact authorized origin, stop at the configured request budget, and never store raw response bodies or credentials in reports. No release should claim a vulnerability is verified solely from an HTTP status change.
+
+
+## Competitive position
+
+InclusionGuard is deliberately a **specialist LFI/path-traversal assessor**, not a general-purpose web fuzzer or full web application scanner.
+
+- [ffuf](https://github.com/ffuf/ffuf) provides broad web fuzzing, including parameter and POST-data fuzzing, and exposes concurrency, rate, and delay controls. InclusionGuard currently has a narrower built-in LFI candidate workflow and a fixed global request budget.
+- [Nuclei](https://github.com/projectdiscovery/nuclei) is built around a large, extensible template ecosystem and workflow execution. InclusionGuard currently ships a focused, code-defined set of checks rather than a user-authored template engine.
+- [Burp Suite Professional](https://portswigger.net/burp/pro.html) combines application crawling, automated auditing, manual testing controls, and reporting. InclusionGuard currently does not provide browser-driven crawling, JavaScript analysis, authenticated request replay, or broad vulnerability auditing.
+- The [OWASP Web Security Testing Guide](https://owasp.org/www-project-web-security-testing-guide/) treats input-vector enumeration and vulnerability testing as separate activities. InclusionGuard covers only a bounded subset of those vectors in its automatic mode.
+
+The engineering goal is to be dependable and useful in its narrow specialty before expanding breadth. Feature coverage, request safety, evidence quality, and measured false-positive behavior take priority over marketing claims that it is faster or more comprehensive than these projects.
