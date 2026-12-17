@@ -15,6 +15,6 @@ lfi-safe-canaries.txt contains traversal syntax and encoding variants with only 
 These are curated original entries informed by the OWASP Web Security Testing Guide, not copied wholesale from SecLists or other third-party payload collections.
 
 References:
-- OWASP WSTG File Inclusion: https://wstg.org/latest/11-Injection/05.1-File_Inclusion/
-- OWASP WSTG Directory Traversal and File Include: https://wstg.org/latest/09-Authorization/01-Directory_Traversal_File_Include/
+- OWASP WSTG File Inclusion: https://wstg.owasp.org/latest/11-Injection/05.1-File_Inclusion/
+- OWASP WSTG Directory Traversal and File Include: https://wstg.owasp.org/latest/09-Authorization/01-Directory_Traversal_File_Include/
 - SecLists (MIT-licensed reference collection): https://github.com/danielmiessler/SecLists
