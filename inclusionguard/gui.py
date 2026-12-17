@@ -72,20 +72,21 @@ class InclusionGuardGUI:
         self.progress.set(0)
         self.control = ScanControl()
         self.status.configure(text="Initializing scan…")
-        self.worker = threading.Thread(target=self._run_scan, args=(target,), daemon=True)
+        output_path = self.output.get()
+        self.worker = threading.Thread(target=self._run_scan, args=(target, output_path), daemon=True)
         self.worker.start()
 
-    def _run_scan(self, target):
+    def _run_scan(self, target, output_path):
         history = ScanHistory()
         scan_id = None
         try:
-            scanner = AutoScanner(target, output=self.output.get(), progress_callback=self.events.put,
+            scanner = AutoScanner(target, output=output_path, progress_callback=self.events.put,
                                   control=self.control)
             scan_id = history.create(AutoScanner._redact_url(target), "lfi")
             report = scanner.scan()
             history.finish(scan_id, {"requests_sent": report.requests_sent,
                 "pages_discovered": report.pages_discovered, "parameters_tested": report.parameters_tested,
-                "findings": len(report.findings), "report": str(Path(self.output.get()).resolve())})
+                "findings": len(report.findings), "report": str(Path(output_path).resolve())})
             self.events.put({"event": "gui_status", "message": "Scan completed and report saved."})
         except Exception as exc:
             if scan_id is not None:
