@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install test tools
-        run: python -m pip install --upgrade pip pytest build
+        run: python -m pip install --upgrade pip pytest build reportlab
       - name: Compile
         run: python -m compileall -q inclusionguard tests
       - name: Test
@@ -36,7 +36,7 @@ jobs:
       - name: Install Debian build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y dpkg-dev python3 man-db
+          sudo apt-get install -y dpkg-dev python3 python3-tk python3-reportlab man-db
       - name: Build and validate .deb
         run: bash packaging/build-deb.sh
       - name: Inspect package metadata and contents
@@ -49,6 +49,10 @@ jobs:
           sudo apt-get install -y ./dist/inclusionguard_*_all.deb
           inclusionguard --help
           inclusionguard --payloads
+          inclusionguard --inspect-payloads
+          inclusionguard --history
+          inclusionguard-post-json --help
+          python3 -c "import inclusionguard.gui; from inclusionguard.pdf_reports import write_pdf_report; print('v3 optional modules import successfully')"
           dpkg -s inclusionguard
           dpkg -L inclusionguard
           test -x /usr/bin/inclusionguard
