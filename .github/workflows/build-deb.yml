@@ -97,9 +97,8 @@ jobs:
           VERSION: ${{ steps.release.outputs.version }}
         run: |
           set -euo pipefail
-          DEB="dist/inclusionguard_${VERSION}-1_all.deb"
-          sha256sum "$DEB" > dist/SHA256SUMS
-          (cd dist && sha256sum --check SHA256SUMS)
+          DEB="inclusionguard_${VERSION}-1_all.deb"
+          (cd dist && sha256sum "$DEB" > SHA256SUMS && sha256sum --check SHA256SUMS)
 
       - name: Attach package and checksum to the corresponding release
         env:
