@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.0.0
+- Add advanced canary detection, evidence correlation, and transparent confidence scoring to the existing GET scanner.
+- Add Payload Inspector for the built-in low-sensitivity canary set.
+- Add cooperative pause/resume/stop checkpoints and a Tkinter desktop GUI with live telemetry.
+- Add SQLite scan history with metadata-only checkpoints.
+- Add an opt-in Python entry-point plugin registry with telemetry filtering.
+- Add optional PDF export through the reportlab extra.
+- Add a separate JSON POST canary command, requiring explicit opt-in and a second authorization confirmation; no redirects, cookies, or auth headers.
+- Keep the existing CLI, same-origin GET scanner, live monitor, SARIF/HTML/JSON output, and Debian packaging.
+
+# Changelog
+
 ## 2.3.1
 - Add default-on live monitoring for validation, DNS/scope checks, discovery, actual canary payloads, HTTP results, analysis, and findings.
 - Make progress monotonic and budget-aware, including early stopping after corroborated evidence.
