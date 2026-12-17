@@ -1,5 +1,7 @@
 # InclusionGuard Professional 2.3.0
 
+![CI](https://github.com/Sp2ceT0ch/InclusionGuard/actions/workflows/ci.yml/badge.svg)
+
 **Focused web parameter discovery, corroborated LFI canary verification, and bounded RFI candidate assessment.**
 
 **Project maintainer:** [Sp2ceT0ch](https://github.com/Sp2ceT0ch)
@@ -161,7 +163,7 @@ Illustrative JSON schema, not a claim that example.com is vulnerable:
 
 - `.json`: machine-readable report for automation.
 - `.html` / `.htm`: standalone report with summary metrics, findings, evidence descriptions, and remediation.
-- `.sarif`: SARIF 2.1.0 output for code-scanning and CI integrations.
+- `.sarif`: SARIF 2.1.0 output for code-scanning and CI integrations ([sample report](examples/sample-report.sarif)).
 - Other extensions are written as JSON.
 
 ## Safety boundaries
@@ -170,14 +172,14 @@ Illustrative JSON schema, not a claim that example.com is vulnerable:
 - Default caps: 12 pages and 100 HTTP requests, with rate limiting, timeouts, and bounded response reads. The global request cap can stop a long candidate sweep early; the report distinguishes observed names from names actually tested.
 - LFI probes use only low-sensitivity OS-identification canaries such as `/etc/hostname` and Windows `win.ini`.
 - No password databases, private keys, application secrets, cloud metadata, log poisoning, file writes, code execution, or destructive tests.
-- GET requests only; forms are discovered but never submitted.
+- GET requests only; forms are discovered but never submitted. The crawler does not inspect POST/JSON bodies, cookies, authorization headers, or JavaScript-generated routes.
 - Cross-origin navigation and redirects are blocked.
 - Raw response bodies and authorization cookies are not written to reports.
 - Public hostnames resolving to private, loopback, link-local, multicast, or reserved addresses are blocked. Localhost is allowed for local test labs.
 
 ## Understanding results
 
-A canary match is corroborated evidence requiring manual validation, not universal proof of exploitability. Hostname-shaped responses are treated as medium-confidence heuristics and must repeat identically across two distinct traversal representations. A negative result does not prove the application is secure. JavaScript-rendered routes, POST/JSON bodies, authenticated workflows, blind/time-based behavior, and application-specific routing are outside this compact automatic scanner's coverage.
+A canary match is corroborated evidence requiring manual validation, not universal proof of exploitability. Hostname-shaped responses are treated as medium-confidence heuristics and must repeat identically across two distinct traversal representations. A negative result does not prove the application is secure. JavaScript-rendered routes, POST/JSON bodies, cookies, authorization headers, authenticated workflows, blind/time-based behavior, and application-specific routing are outside this compact automatic scanner's coverage.
 
 ## Legacy modules
 
