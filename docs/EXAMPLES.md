@@ -51,7 +51,19 @@ inclusionguard --payloads
 inclusionguard --wordlists
 ```
 
-## Understanding coverage\n\nThe JSON/HTML report separates parameters observed during same-origin crawling from the built-in candidate inventory and the parameters actually tested. The automatic mode covers query strings, same-origin links, and GET-form fields. It does not submit forms, inspect POST/JSON bodies, replay cookies or authorization headers, or execute JavaScript.\n\n## Illustrative no-finding terminal output
+## SARIF output
+
+```bash
+inclusionguard --url "https://app.example.test/download?file=fuzz" --lfi --output reports/inclusionguard.sarif
+```
+
+The `.sarif` extension writes a SARIF 2.1.0 document with stable rule identifiers and result fingerprints for CI/code-scanning integrations. It does not include raw response bodies.
+
+## Understanding coverage
+
+The JSON, HTML, and SARIF reports separate parameters observed during same-origin crawling from the built-in candidate inventory and the parameters actually tested. The automatic mode covers query strings, same-origin links, and GET-form fields. It does not submit forms, inspect POST/JSON bodies, replay cookies or authorization headers, or execute JavaScript.
+
+## Illustrative no-finding terminal output
 
 ```text
 {
