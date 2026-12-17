@@ -38,3 +38,23 @@ def test_monitor_redacts_sensitive_target_values():
     monitor.start()
     assert "do-not-print" not in stream.getvalue()
     assert "REDACTED" in stream.getvalue()
+
+
+def test_monitor_displays_current_project_version():
+    import inclusionguard
+    stream = io.StringIO()
+    monitor = ConsoleMonitor("https://example.test/", stream=stream)
+    monitor.start()
+    assert f"INCLUSIONGUARD v{inclusionguard.__version__}" in stream.getvalue()
+
+
+def test_monitor_failure_does_not_fake_completion():
+    stream = io.StringIO()
+    monitor = ConsoleMonitor("https://example.test/", stream=stream)
+    monitor.start()
+    monitor({"event": "progress", "percent": 45})
+    monitor.fail("report could not be written")
+    output = stream.getvalue()
+    assert "[FAILED]" in output
+    assert "stopped at 45%" in output
+    assert "[####################] 100%" not in output

@@ -333,3 +333,85 @@ def test_live_monitor_emits_monotonic_progress_and_actual_payload_events(tmp_pat
     assert payloads == list(LFI_PAYLOADS)
     assert report.requests_sent == len(LFI_PAYLOADS)
     assert (tmp_path / "live.json").exists()
+
+
+def test_live_progress_respects_remaining_global_request_budget(tmp_path, monkeypatch):
+    events = []
+    scanner = AutoScanner(
+        "http://localhost/", output=tmp_path / "budget.json",
+        progress_callback=events.append,
+    )
+    scanner.delay = 0
+    scanner.max_requests = 5
+    scanner.discover = lambda: {scanner.base: set()}
+    scanner._baseline = {scanner.base: b"unchanged"}
+    private_body = b"private response content must not enter telemetry"
+
+    def fake_request(_url):
+        scanner.requests += 1
+        return 200, "text/plain", private_body
+
+    monkeypatch.setattr(scanner, "_request", fake_request)
+    report = scanner.scan()
+    percentages = [e["percent"] for e in events if e["event"] == "progress"]
+    assert percentages == sorted(percentages)
+    assert percentages[-2:] == [95, 100]
+    assert report.requests_sent == 5
+    assert report.parameters_tested == 2
+    assert all(private_body.decode() not in repr(event) for event in events)
+
+
+def test_early_corroborated_finding_closes_progress_plan(tmp_path):
+    events = []
+    scanner = AutoScanner(
+        "http://localhost/?file=fuzz", output=tmp_path / "early.json",
+        progress_callback=events.append,
+    )
+    scanner.delay = 0
+    scanner.discover = lambda: {scanner.base: {"file"}}
+    scanner._baseline = {scanner.base: b"baseline response"}
+
+    def corroborated_response(_url):
+        scanner.requests += 1
+        return 200, "text/plain", b"localhost"
+
+    scanner._request = corroborated_response
+    report = scanner.scan()
+    percentages = [e["percent"] for e in events if e["event"] == "progress"]
+    assert percentages == sorted(percentages)
+    assert 95 in percentages and percentages[-1] == 100
+    assert scanner.requests == 2
+    assert len(report.findings) == 1
+    skipped = [e for e in events if e["event"] == "probe_skip"]
+    assert skipped and skipped[0]["skipped"] == 2
+
+
+def test_report_write_failure_never_emits_100_percent(tmp_path, monkeypatch):
+    from pathlib import Path
+    import pytest
+
+    events = []
+    scanner = AutoScanner(
+        "http://localhost/?file=fuzz", output=tmp_path / "cannot-write.json",
+        progress_callback=events.append,
+    )
+    scanner.delay = 0
+    scanner.discover = lambda: {scanner.base: {"file"}}
+    scanner._baseline = {scanner.base: b"baseline"}
+    monkeypatch.setattr(scanner, "_request", lambda _url: (200, "text/plain", b"unchanged"))
+    monkeypatch.setattr(
+        Path, "write_text",
+        lambda *_a, **_k: (_ for _ in ()).throw(PermissionError("denied")),
+    )
+    with pytest.raises(PermissionError):
+        scanner.scan()
+    percentages = [e["percent"] for e in events if e["event"] == "progress"]
+    assert percentages and percentages[-1] == 95
+    assert 100 not in percentages
+
+
+def test_constructor_emits_validation_and_scope_stages():
+    events = []
+    AutoScanner("http://localhost/", progress_callback=events.append)
+    stages = [e.get("stage") for e in events if e["event"] == "stage"]
+    assert stages == ["validation", "scope", "ready"]

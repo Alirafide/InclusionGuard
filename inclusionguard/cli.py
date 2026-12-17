@@ -4,6 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from . import __version__
 from .autoscan import AutoScanner, LFI_PAYLOADS, PARAMETER_WORDS, ScopeError
 from .monitor import ConsoleMonitor
 
@@ -11,7 +12,7 @@ from .monitor import ConsoleMonitor
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="inclusionguard",
-        description="InclusionGuard 2.3.0 — focused LFI and path-traversal assessment for authorized targets.",
+        description=f"InclusionGuard {__version__} — focused LFI and path-traversal assessment for authorized targets.",
         epilog="Examples: --url https://staging.example/file=fuzz OR --url https://staging.example/view?template=fuzz",
     )
     p.add_argument("--url", help="Target URL; use /<parameter>=fuzz or ?<parameter>=fuzz (any parameter name) to select one explicitly")
