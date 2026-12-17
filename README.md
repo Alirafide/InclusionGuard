@@ -48,7 +48,7 @@ Python 3.10+; no third-party runtime dependencies.
 Download the architecture-independent `inclusionguard_3.0.0-1_all.deb` package from [GitHub Releases](https://github.com/Sp2ceT0ch/InclusionGuard/releases), then install it with APT:
 
 ```bash
-sudo apt install ./inclusionguard_2.3.1-1_all.deb
+sudo apt install ./inclusionguard_3.0.0-1_all.deb
 inclusionguard --help
 ```
 
@@ -82,7 +82,7 @@ inclusionguard --history
 inclusionguard --url "https://staging.example.test/" --lfi --output reports/scan.html
 ```
 
-The compact CLI exposes `--url`, `--help`, `--payloads`, `--wordlists`, `--lfi`, `--rfi`, and `--output`. LFI is the default mode. LFI and RFI switches are mutually exclusive. The report format is selected by the output file extension (`.json`, `.html`, `.sarif`, or optional `.pdf`).
+The CLI also exposes `--inspect-payloads`, `--gui`, `--history`, `--history-id`, `--post-json`, `--json-key`, and opt-in `--enable-plugins`. LFI is the default mode. LFI and RFI switches are mutually exclusive. The report format is selected by the output file extension (`.json`, `.html`, `.sarif`, or optional `.pdf`).
 
 ## Explicit parameter fuzzing
 
@@ -195,7 +195,7 @@ Illustrative JSON schema, not a claim that example.com is vulnerable:
 - `.json`: machine-readable report for automation.
 - `.html` / `.htm`: standalone report with summary metrics, findings, evidence descriptions, and remediation.
 - `.sarif`: SARIF 2.1.0 output for code-scanning and CI integrations ([sample report](examples/sample-report.sarif)).
-- Other extensions are written as JSON.
+- `.pdf`: optional ReportLab PDF report (`python -m pip install 'inclusionguard[pdf]'`).\n- Other extensions are written as JSON.
 
 ## Safety boundaries
 
