@@ -8,7 +8,7 @@ on:
       tag_name:
         description: "Existing Git tag to build (for example v2.3.1)"
         required: true
-        default: v2.3.1
+        default: v3.0.0
         type: string
       create_release:
         description: "Create a GitHub Release for this existing tag if one does not exist"
@@ -79,6 +79,17 @@ jobs:
           echo "tag_name=$TAG_NAME" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
+      - name: Require successful CI for this exact source commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&per_page=100" > /tmp/workflow-runs.json
+          CI_OK="$(jq '[.workflow_runs[] | select(.path == ".github/workflows/ci.yml" and .event == "push" and .head_sha == env.GITHUB_SHA and .conclusion == "success")] | length' /tmp/workflow-runs.json)"
+          if [[ "$CI_OK" -lt 1 ]]; then
+            echo "Refusing to publish: no successful CI run exists for exact commit $GITHUB_SHA." >&2
+            exit 1
+          fi
       - name: Build architecture-independent Debian package
         run: |
           sudo apt-get update

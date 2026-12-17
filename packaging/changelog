@@ -1,3 +1,12 @@
+inclusionguard (3.0.0-1) stable; urgency=medium
+
+  * Add Tkinter desktop GUI with live telemetry and in-session pause/resume/cancel.
+  * Add payload inspection, evidence correlation, confidence scoring and JSON POST canary checks.
+  * Add optional PDF export, local SQLite scan history and opt-in Python plugin entry points.
+  * Preserve existing CLI, GET scanner, SARIF, Academy and CTF workflows.
+
+ -- Sp2ceT0ch  Thu, 17 Dec 2026 00:00:00 +0000
+
 inclusionguard (2.3.1-1) stable; urgency=medium
 
   * Add real-time scan monitoring and budget-aware progress reporting.

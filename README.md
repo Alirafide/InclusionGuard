@@ -1,4 +1,4 @@
-# InclusionGuard Professional 2.3.1
+# InclusionGuard Professional 3.0.0
 
 ![CI](https://github.com/Sp2ceT0ch/InclusionGuard/actions/workflows/ci.yml/badge.svg)
 
@@ -10,7 +10,14 @@ InclusionGuard is a compact command-line security testing tool for developers an
 
 > **Authorization required.** Use only on systems you own or have explicit written permission to assess. The tool asks for confirmation before sending test requests.
 
-## What's new in 2.3.1?
+## What's new in 3.0.0?
+
+- Advanced live monitor and Tkinter desktop GUI with in-run pause, resume, and cancel controls.
+- Payload Inspector for the existing low-sensitivity canary inventory.
+- Advanced response detection, evidence correlation, and numeric confidence scoring.
+- Explicit same-origin JSON POST canary scanning using an operator-supplied JSON object and existing scalar key.
+- Optional PDF reports, local SQLite scan history, and opt-in Python plugin entry points.
+- Existing CLI, GET scanner, SARIF, Academy, and CTF modules are retained.
 
 - Default-on live monitoring displays target validation, DNS/scope checks, discovery, actual low-sensitivity canaries, HTTP outcomes, and response analysis.
 - Progress starts at 0%, respects the remaining request budget and early-stop decisions, and reaches 100% only after a successful report write.
@@ -38,10 +45,10 @@ Python 3.10+; no third-party runtime dependencies.
 
 ### Debian / Ubuntu (.deb — recommended)
 
-Download the architecture-independent `inclusionguard_2.3.1-1_all.deb` package from [GitHub Releases](https://github.com/Sp2ceT0ch/InclusionGuard/releases), then install it with APT:
+Download the architecture-independent `inclusionguard_3.0.0-1_all.deb` package from [GitHub Releases](https://github.com/Sp2ceT0ch/InclusionGuard/releases), then install it with APT:
 
 ```bash
-sudo apt install ./inclusionguard_2.3.1-1_all.deb
+sudo apt install ./inclusionguard_3.0.0-1_all.deb
 inclusionguard --help
 ```
 
@@ -68,11 +75,14 @@ python -m pip install .
 ```bash
 inclusionguard --help
 inclusionguard --payloads
+inclusionguard --inspect-payloads
 inclusionguard --wordlists
+inclusionguard --gui
+inclusionguard --history
 inclusionguard --url "https://staging.example.test/" --lfi --output reports/scan.html
 ```
 
-The compact CLI exposes `--url`, `--help`, `--payloads`, `--wordlists`, `--lfi`, `--rfi`, and `--output`. LFI is the default mode. LFI and RFI switches are mutually exclusive. The report format is selected by the output file extension (`.json`, `.html`, or `.sarif`).
+The CLI also exposes `--inspect-payloads`, `--gui`, `--history`, `--history-id`, `--post-json`, `--json-key`, and opt-in `--enable-plugins`. LFI is the default mode. LFI and RFI switches are mutually exclusive. The report format is selected by the output file extension (`.json`, `.html`, `.sarif`, or optional `.pdf`).
 
 ## Explicit parameter fuzzing
 
@@ -133,8 +143,13 @@ RFI mode lists potential file/URL parameters only. It does not inject arbitrary 
 | `--lfi` | Bounded LFI / path-traversal canary checks |
 | `--rfi` | Passive RFI candidate discovery |
 | `--payloads` | Print low-sensitivity built-in canaries |
+| `--inspect-payloads` | Inspect payload index, family and risk |
 | `--wordlists` | Print parameter candidates |
-| `--output FILE` | Save JSON; use `.html` / `.htm` for HTML or `.sarif` for SARIF 2.1.0 |
+| `--gui` | Launch desktop GUI |
+| `--post-json FILE --json-key KEY` | Explicit same-origin JSON POST canary checks |
+| `--history` / `--history-id ID` | List history or view one report |
+| `--enable-plugins` | Opt in to installed Python plugins |
+| `--output FILE` | Save JSON, HTML, SARIF or optional PDF |
 | `--no-live` | Disable live terminal monitoring for quiet automation |
 
 ## Example terminal output
@@ -171,6 +186,7 @@ Illustrative JSON schema, not a claim that example.com is vulnerable:
   "type": "LFI / Path Traversal",
   "severity": "High",
   "confidence": "High",
+  "confidence_score": 95,
   "url": "https://example.com/image=[REDACTED_CANARY]",
   "parameter": "filename",
   "payload_label": "low-sensitivity canary variant 1",
@@ -185,6 +201,7 @@ Illustrative JSON schema, not a claim that example.com is vulnerable:
 - `.json`: machine-readable report for automation.
 - `.html` / `.htm`: standalone report with summary metrics, findings, evidence descriptions, and remediation.
 - `.sarif`: SARIF 2.1.0 output for code-scanning and CI integrations ([sample report](examples/sample-report.sarif)).
+- `.pdf`: optional ReportLab PDF report (`python -m pip install 'inclusionguard[pdf]'`).
 - Other extensions are written as JSON.
 
 ## Safety boundaries
@@ -193,14 +210,14 @@ Illustrative JSON schema, not a claim that example.com is vulnerable:
 - Default caps: 12 pages and 100 HTTP requests, with rate limiting, timeouts, and bounded response reads. The global request cap can stop a long candidate sweep early; the report distinguishes observed names from names actually tested.
 - LFI probes use only low-sensitivity OS-identification canaries such as `/etc/hostname` and Windows `win.ini`.
 - No password databases, private keys, application secrets, cloud metadata, log poisoning, file writes, code execution, or destructive tests.
-- GET requests only; forms are discovered but never submitted. The crawler follows same-origin anchors and embedded-resource references, but does not inspect POST/JSON bodies, cookies, authorization headers, or JavaScript-generated routes.
+- GET is the default; explicit JSON POST mode requires an operator-supplied JSON object and existing scalar key. Forms are never submitted. The crawler does not inspect cookies, authorization headers, or JavaScript-generated routes.
 - Cross-origin navigation and redirects are blocked.
 - Raw response bodies and authorization cookies are not written to reports.
 - Public hostnames resolving to private, loopback, link-local, multicast, or reserved addresses are blocked. Localhost is allowed for local test labs.
 
 ## Understanding results
 
-A canary match is corroborated evidence requiring manual validation, not universal proof of exploitability. Hostname-shaped responses are treated as medium-confidence heuristics and must repeat identically across two distinct traversal representations. A negative result does not prove the application is secure. JavaScript-rendered routes, POST/JSON bodies, cookies, authorization headers, authenticated workflows, blind/time-based behavior, and application-specific routing are outside this compact automatic scanner's coverage.
+A canary match is corroborated evidence requiring manual validation, not universal proof of exploitability. Hostname-shaped responses are treated as medium-confidence heuristics and must repeat identically across two distinct traversal representations. A negative result does not prove the application is secure. JavaScript-rendered routes, cookies, authorization headers, authenticated workflows, blind/time-based behavior, and application-specific routing are outside this compact scanner's coverage. JSON POST checks are explicit only.
 
 ## Legacy modules
 
@@ -231,3 +248,24 @@ MIT License. See [LICENSE](LICENSE). Project maintenance and release coordinatio
 ## Live scan monitor
 
 Live scan monitoring is enabled by default. It displays discovery activity, actual canary payloads, HTTP outcomes, response-analysis events, findings, and a progress bar that reaches 100% after the report is saved. Use `--no-live` to disable the monitor in automation. See [Live Scan Monitor](docs/LIVE-MONITOR.md) for details.
+
+
+## 3.0.0 platform features
+
+### GUI and live controls
+Launch `inclusionguard --gui`. The GUI runs scans in a worker thread and provides Pause, Resume, and Cancel controls. Pausing blocks the next request; cancelling prevents additional requests.
+
+### JSON POST checks
+Supply a JSON object file and the existing scalar key to test. Only built-in low-sensitivity canaries are used, the endpoint must remain on the validated origin, and response bodies are not retained.
+
+```bash
+inclusionguard --url "https://authorized.example/api/preview" --post-json request.json --json-key file --output report.pdf
+```
+
+### PDF, history, payloads and plugins
+- Install PDF support with `python -m pip install 'inclusionguard[pdf]'`, then choose an output ending in `.pdf`.
+- Inspect canaries with `inclusionguard --inspect-payloads`.
+- Browse local history with `inclusionguard --history`; inspect one record with `inclusionguard --history-id ID`.
+- Third-party plugins load only when `--enable-plugins` is explicitly supplied. Plugins execute Python code; install only trusted packages.
+
+Pause/resume is supported within the active GUI session. The application does not claim crash-safe resume: a restarted scan requires fresh authorization and scope validation.
