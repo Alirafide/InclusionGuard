@@ -6,7 +6,7 @@ The 3.0 platform keeps the original autoscan.py GET crawler and scanner.py engin
 
 - detection.py: baseline-aware canary indicators, evidence objects, confidence rationale, and multi-probe correlation.
 - payload_inspector.py: read-only metadata for the built-in low-sensitivity payload inventory. Arbitrary payload injection is rejected.
-- history.py: SQLite scan history, metadata-only checkpoints, and thread-safe cooperative pause/resume/stop controls.
+- history.py: SQLite scan history, metadata-only checkpoints, and thread-safe cooperative pause/resume/stop controls. Completed history entries are immutable: checkpoint attempts cannot revert them to paused/interrupted, and a second finish cannot overwrite their summary.
 - plugins.py: explicit plugin registration and opt-in discovery through the inclusionguard.plugins Python entry-point group.
 - postscan.py: separate JSON POST canary workflow. It requires both the --allow-post switch and interactive authorization, uses one baseline plus at most four built-in canaries, blocks redirects, rejects non-public DNS targets except localhost labs, and does not persist response bodies.
 - gui.py: Tkinter desktop front-end that runs the existing scanner and exposes live telemetry, Pause, Resume, and Stop.
