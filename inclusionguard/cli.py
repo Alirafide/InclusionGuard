@@ -55,7 +55,7 @@ def main(argv: list[str] | None = None) -> int:
             answer = ""
         if answer not in {"y", "yes"}:
             if monitor is not None:
-                monitor.fail("Authorization confirmation was not provided; scan cancelled.")
+                monitor.fail("Authorization not confirmed; scan cancelled.")
             print("[!] Authorization not confirmed; scan cancelled.", file=sys.stderr)
             return 2
         scanner = AutoScanner(args.url, mode=mode_name, output=args.output,
