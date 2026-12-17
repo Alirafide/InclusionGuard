@@ -72,7 +72,7 @@ class ConsoleMonitor:
         elif kind == "payload":
             self._write(f"[PAYLOAD {event.get('payload_index')}/{event.get('payload_total')}] {event.get('payload')}")
         elif kind == "request_start":
-            self._write(f"[HTTP] GET {event.get('url')} (request #{event.get('request')})")
+            self._write(f"[HTTP] {event.get('method', 'GET')} {event.get('url')} (request #{event.get('request')})")
         elif kind == "request_result":
             self._write(f"[HTTP] status={event.get('status')} type={event.get('content_type') or 'unknown'} bytes={event.get('response_bytes')}")
         elif kind == "request_error":
