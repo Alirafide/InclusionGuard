@@ -27,6 +27,7 @@ pdf = ["reportlab>=4.0"]
 [project.scripts]
 inclusionguard = "inclusionguard.cli:main"
 inclusionguard-gui = "inclusionguard.gui:main"
+inclusionguard-post-json = "inclusionguard.postscan:main"
 
 [tool.setuptools]
 packages = ["inclusionguard"]
