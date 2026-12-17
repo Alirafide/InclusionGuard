@@ -78,7 +78,7 @@ def test_plugin_registry_redacts_sensitive_event_fields():
 def test_post_json_requires_opt_in_and_exact_marker():
     with pytest.raises(PermissionError):
         JsonPostProbe("https://example.test/api")
-    probe = JsonPostProbe("https://example.test/api", allow_post=True)
+    probe = JsonPostProbe("http://localhost/api", allow_post=True)
     with pytest.raises(ValueError):
         probe.send({"file": "ordinary"}, "../../../../../../../../etc/hostname")
     with pytest.raises(ValueError):
@@ -89,11 +89,15 @@ def test_post_json_requires_opt_in_and_exact_marker():
 
 def test_json_post_scan_correlates_bounded_canary_results(monkeypatch):
     calls = []
+    def fake_init(self, target, allow_post=False, timeout=5):
+        self.target = target
+        self.timeout = timeout
     def fake_send(self, template, canary):
         calls.append(canary)
         if canary == self.BASELINE:
             return PostResult(200, "text/plain", 8, body=b"baseline")
         return PostResult(200, "text/plain", 9, body=b"localhost")
+    monkeypatch.setattr(JsonPostProbe, "__init__", fake_init)
     monkeypatch.setattr(JsonPostProbe, "send", fake_send)
     result = scan_json_template("https://example.test/api", {"file": JsonPostProbe.MARKER}, allow_post=True)
     assert len(calls) == 5
@@ -109,3 +113,12 @@ def test_pdf_report_is_created_when_optional_dependency_is_available(tmp_path):
     path = write_pdf_report({"target": "https://example.test", "findings": []}, tmp_path / "report.pdf")
     assert path.is_file()
     assert path.read_bytes().startswith(b"%PDF")
+
+
+
+def test_correlation_rejects_unrelated_indicators():
+    engine = AdvancedDetectionEngine()
+    marker = engine.analyze(b"[fonts]", b"baseline", "text/plain")
+    hostname = engine.analyze(b"localhost", b"baseline", "text/plain")
+    result = engine.correlate([marker, hostname])
+    assert result.confidence <= 65
