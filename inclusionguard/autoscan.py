@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Callable
 
 from . import __version__
+from .detection import AdvancedDetectionEngine
 
 USER_AGENT = f"InclusionGuard/{__version__} (+authorized, non-destructive assessment)"
 MAX_BODY = 750_000
@@ -225,6 +226,7 @@ class AutoScanner:
         # setup work (URL parsing and target-scope validation) as it happens.
         self.progress_callback = progress_callback
         self.control = control
+        self.detection_engine = AdvancedDetectionEngine()
         self.progress = 0
         self._completed_probes = 0
         self._planned_probes = 0
@@ -489,31 +491,10 @@ class AutoScanner:
     @staticmethod
     def _response_indicator(body: bytes, baseline: bytes, content_type: str) -> tuple[str, str] | None:
         """Classify only repeatable, low-sensitivity canary-shaped response evidence."""
-        if not body or body.strip() == baseline.strip():
+        result = AdvancedDetectionEngine().analyze(body, baseline, content_type)
+        if not result.detected or not result.evidence:
             return None
-        text = body.decode("utf-8", "replace")
-        lower = text.lower()
-        baseline_lower = baseline.decode("utf-8", "replace").lower()
-        for marker in LFI_MARKERS:
-            if marker.lower() in lower and marker.lower() not in baseline_lower:
-                return marker, "High"
-
-        # A one-line hostname-like value is only a heuristic. It must be corroborated
-        # by an identical response to a second, distinct traversal representation.
-        ctype = (content_type or "").lower()
-        if ctype.startswith("text/plain") or "application/json" in ctype:
-            candidate = text.strip()
-            if (
-                candidate
-                and len(candidate) <= 255
-                and "\n" not in candidate
-                and "\r" not in candidate
-                and candidate[0].isalnum()
-                and all(ch.isalnum() or ch in ".-_" for ch in candidate)
-                and candidate.lower() not in baseline_lower
-            ):
-                return "hostname-like canary content", "Medium"
-        return None
+        return result.evidence[0].indicator, result.confidence_label
 
     def scan(self):
         # Emit the initial state explicitly: monotonic setters intentionally do
@@ -551,7 +532,7 @@ class AutoScanner:
             report.parameter_candidates = len(all_candidates)
 
         def test_parameter(endpoint: str, param: str, marker_kind: str | None = None) -> bool:
-            pending: tuple[str, bytes, str] | None = None
+            pending: tuple[str, bytes, str, object] | None = None
             self._emit("parameter_start", "Testing parameter", parameter=param, endpoint=self._redact_url(endpoint), marker_kind=marker_kind or "discovered")
             for index, payload in enumerate(LFI_PAYLOADS):
                 if self.control is not None:
@@ -568,7 +549,8 @@ class AutoScanner:
                 if status is None or not 200 <= status < 300:
                     pending = None
                     continue
-                signal = self._response_indicator(body, self._baseline.get(endpoint, b""), ctype)
+                detection = self.detection_engine.analyze(body, self._baseline.get(endpoint, b""), ctype)
+                signal = (detection.evidence[0].indicator, detection.confidence_label) if detection.detected and detection.evidence else None
                 if signal is None:
                     self._emit("analysis", "Response compared against baseline", parameter=param, payload_index=index + 1, indicator=None, confidence=None)
                     pending = None
@@ -576,6 +558,8 @@ class AutoScanner:
                 indicator, confidence = signal
                 normalized = body.strip()
                 if pending and pending[0] == indicator and pending[1] == normalized:
+                    correlated = self.detection_engine.correlate([pending[3], detection])
+                    confidence = correlated.confidence_label
                     report.findings.append(Finding(
                         "LFI / Path Traversal",
                         "High",
@@ -598,7 +582,7 @@ class AutoScanner:
                             self._set_progress(30 + 65 * self._completed_probes / self._planned_probes, "Canary corroboration complete")
                     return True
                 self._emit("analysis", "Response compared against baseline", parameter=param, payload_index=index + 1, indicator=indicator, confidence=confidence)
-                pending = (indicator, normalized, str(index + 1))
+                pending = (indicator, normalized, str(index + 1), detection)
             return False
 
         if self.mode == "lfi":
