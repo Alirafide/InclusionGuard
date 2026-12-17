@@ -4,7 +4,7 @@
 
 InclusionGuard is a focused command-line tool for authorized LFI and path-traversal assessment. It includes:
 
-- Same-origin page discovery with redirect blocking.
+- Same-origin page and embedded-resource discovery with redirect blocking.
 - Query-string, discovered GET-form, and explicit path/query marker parameter handling.
 - Built-in candidate parameter inventory and bounded request budgets.
 - Low-sensitivity local-file canary checks with repeatable evidence corroboration.
