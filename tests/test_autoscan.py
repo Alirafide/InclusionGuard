@@ -204,6 +204,7 @@ def test_changing_hostname_like_responses_are_not_reported_as_lfi(tmp_path, monk
 
     def changing_response(_url):
         counter["value"] += 1
+        scanner.requests += 1
         return 200, "text/plain", f"node-{counter['value']}".encode()
 
     monkeypatch.setattr(scanner, "_request", changing_response)
