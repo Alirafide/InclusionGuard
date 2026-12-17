@@ -33,6 +33,7 @@ def scan_json_post(scanner, document: dict, key_path: str, *, baseline: bytes = 
         raise ValueError("POST JSON input must be an object.")
     if not scanner._in_scope(scanner.base):
         raise ValueError("POST endpoint is outside the validated same-origin scope.")
+    scanner._check_dns_scope(scanner.origin[1])
     engine = AdvancedDetectionEngine()
     evidence = []
     for index, payload in enumerate(LFI_PAYLOADS, 1):
