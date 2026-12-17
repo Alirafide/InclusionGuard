@@ -66,6 +66,7 @@ def main(argv: list[str] | None = None) -> int:
     history = None
     scan_id = None
     scanner = None
+    scan_completed = False
     try:
         monitor = None if args.no_live else ConsoleMonitor(args.url, mode_name)
         # Show the live monitor immediately, before waiting for the operator's
@@ -87,16 +88,21 @@ def main(argv: list[str] | None = None) -> int:
         history = ScanHistory()
         scan_id = history.create(AutoScanner._redact_url(args.url), mode_name)
         report = scanner.scan()
+        scan_completed = True
         history.finish(scan_id, {"requests_sent": report.requests_sent, "pages_discovered": report.pages_discovered, "parameters_tested": report.parameters_tested, "findings": len(report.findings), "report": str(Path(args.output).resolve())})
         if args.pdf_output:
             from .pdf_reports import write_pdf_report
-            write_pdf_report(report.to_dict(), args.pdf_output)
-            print(f"[+] PDF report saved: {Path(args.pdf_output).resolve()}")
+            try:
+                write_pdf_report(report.to_dict(), args.pdf_output)
+                print(f"[+] PDF report saved: {Path(args.pdf_output).resolve()}")
+            except RuntimeError as pdf_error:
+                print(f"[!] PDF export failed: {pdf_error}", file=sys.stderr)
+                return 2
         print(report.to_json())
         print(f"\n[+] Report saved: {Path(args.output).resolve()}")
         return 1 if report.findings else 0
     except KeyboardInterrupt:
-        if history is not None and scan_id is not None:
+        if not scan_completed and history is not None and scan_id is not None:
             try:
                 history.checkpoint(scan_id, {"phase": "keyboard-interrupted",
                     "requests_sent": getattr(scanner, "requests", 0),
@@ -108,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
         print("\n[!] Scan interrupted by user. No further requests will be sent.", file=sys.stderr)
         return 130
     except (ValueError, ScopeError, OSError, RuntimeError) as exc:
-        if history is not None and scan_id is not None:
+        if not scan_completed and history is not None and scan_id is not None:
             try:
                 history.checkpoint(scan_id, {"phase": "interrupted",
                     "requests_sent": getattr(scanner, "requests", 0),
