@@ -1,12 +1,20 @@
 # InclusionGuard Professional 2.3.0
 
-**Focused web parameter discovery, corroborated LFI canary verification, and bounded RFI candidate assessment.**\n\n**Project maintainer:** [Sp2ceT0ch](https://github.com/Sp2ceT0ch)
+**Focused web parameter discovery, corroborated LFI canary verification, and bounded RFI candidate assessment.**
+
+**Project maintainer:** [Sp2ceT0ch](https://github.com/Sp2ceT0ch)
 
 InclusionGuard is a compact command-line security testing tool for developers and authorized security testers. Supply a URL. It discovers same-origin pages and candidate parameters, or point it at one exact parameter by assigning the literal value `fuzz` to **any parameter name you choose**. The name `image` used in some examples is illustrative only; it is not required or hard-coded.
 
 > **Authorization required.** Use only on systems you own or have explicit written permission to assess. The tool asks for confirmation before sending test requests.
 
-## What's new in 2.3.0?\n\n- Expanded automatic parameter checks to cover the full built-in candidate inventory within the global request budget.\n- Separated observed parameters, candidate names, and parameters actually tested in the report.\n- Require two distinct traversal representations to return matching canary-shaped evidence before reporting LFI.\n- Reduced heuristic confidence for hostname-shaped responses and restricted that heuristic to text responses.\n- Clarified what the automatic crawler does and does not discover.
+## What's new in 2.3.0?
+
+- Expanded automatic parameter checks to cover the full built-in candidate inventory within the global request budget.
+- Separated observed parameters, candidate names, and parameters actually tested in the report.
+- Require two distinct traversal representations to return matching canary-shaped evidence before reporting LFI.
+- Reduced heuristic confidence for hostname-shaped responses and restricted that heuristic to text responses.
+- Clarified what the automatic crawler does and does not discover.
 
 - Generic explicit path parameter fuzzing: `/<parameter>=fuzz` selects whichever path parameter name you supply.
 - Generic explicit query parameter fuzzing: `?<parameter>=fuzz` selects whichever query parameter name you supply.
@@ -45,7 +53,7 @@ inclusionguard --wordlists
 inclusionguard --url "https://staging.example.test/" --lfi --output reports/scan.html
 ```
 
-The compact CLI exposes `--url`, `--help`, `--payloads`, `--wordlists`, `--lfi`, `--rfi`, and `--output`. LFI is the default mode. LFI and RFI switches are mutually exclusive.
+The compact CLI exposes `--url`, `--help`, `--payloads`, `--wordlists`, `--lfi`, `--rfi`, and `--output`. LFI is the default mode. LFI and RFI switches are mutually exclusive. The report format is selected by the output file extension (`.json`, `.html`, or `.sarif`).
 
 ## Explicit parameter fuzzing
 
@@ -153,6 +161,7 @@ Illustrative JSON schema, not a claim that example.com is vulnerable:
 
 - `.json`: machine-readable report for automation.
 - `.html` / `.htm`: standalone report with summary metrics, findings, evidence descriptions, and remediation.
+- `.sarif`: SARIF 2.1.0 output for code-scanning and CI integrations.
 - Other extensions are written as JSON.
 
 ## Safety boundaries
