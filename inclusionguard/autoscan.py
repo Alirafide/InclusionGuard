@@ -585,6 +585,7 @@ class AutoScanner:
                         status,
                         f"Two distinct traversal representations returned the same canary-shaped evidence ({indicator!r}); response body was not stored.",
                         "Avoid passing user-controlled paths to file APIs. Canonicalize paths, enforce an allowlisted base directory, reject traversal after decoding, and run with least privilege.",
+                        95 if confidence == "High" else 78,
                     ))
                     self._emit("finding", "Corroborated canary evidence detected", parameter=param, confidence=confidence, status=status, payload_pair=f"{pending[2]} and {index + 1}")
                     # Two matching, distinct representations are enough. Mark
