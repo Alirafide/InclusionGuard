@@ -503,3 +503,27 @@ def test_get_form_fields_merge_into_an_endpoint_discovered_before_its_form():
     endpoints = scanner.discover()
 
     assert endpoints[target_url] == {"document"}
+
+def test_automatic_candidates_exclude_credential_and_session_parameter_names():
+    observed = {
+        "file",
+        "filename",
+        "access_token",
+        "refresh_token",
+        "client_secret",
+        "api_key",
+        "session_id",
+        "authorization",
+    }
+    candidates = AutoScanner._candidate_names(observed)
+
+    assert "file" in candidates
+    assert "filename" in candidates
+    assert not {
+        "access_token",
+        "refresh_token",
+        "client_secret",
+        "api_key",
+        "session_id",
+        "authorization",
+    }.intersection(candidates)
