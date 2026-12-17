@@ -1,15 +1,16 @@
-# InclusionGuard Professional 2.2.0
+# InclusionGuard Professional 2.2.1
 
 **Automatic web parameter discovery, explicit parameter fuzzing, and bounded LFI / path-traversal assessment.**
 
-InclusionGuard is a compact command-line security testing tool for developers and authorized security testers. Supply a URL. It discovers same-origin pages and candidate parameters, or you can point it at one exact parameter by using the literal value `fuzz`.
+InclusionGuard is a compact command-line security testing tool for developers and authorized security testers. Supply a URL. It discovers same-origin pages and candidate parameters, or point it at one exact parameter by assigning the literal value `fuzz` to **any parameter name you choose**. The name `image` used in some examples is illustrative only; it is not required or hard-coded.
 
 > **Authorization required.** Use only on systems you own or have explicit written permission to assess. The tool asks for confirmation before sending test requests.
 
 ## What's new in 2.2.0?
 
-- Explicit path parameter fuzzing: `/image=fuzz` selects the `image` path parameter.
-- Explicit query parameter fuzzing: `?image=fuzz` selects the `image` query parameter.
+- Generic explicit path parameter fuzzing: `/<parameter>=fuzz` selects whichever path parameter name you supply.
+- Generic explicit query parameter fuzzing: `?<parameter>=fuzz` selects whichever query parameter name you supply.
+- Parameter names are not restricted to `image`; examples include `file`, `filename`, `path`, `page`, `template`, `include`, `src`, and `image`.
 - Focused mode: only explicitly marked parameters are tested; unrelated candidates are skipped.
 - Safe URL encoding and preservation of other path/query components.
 - Reports show which parameter was selected by the marker.
@@ -48,38 +49,38 @@ The compact CLI exposes `--url`, `--help`, `--payloads`, `--wordlists`, `--lfi`,
 
 ## Explicit parameter fuzzing
 
-The special value `fuzz` is a marker, not a payload. It tells InclusionGuard exactly which parameter value to replace with built-in low-sensitivity test values.
+The special value `fuzz` is a marker, not a payload. It tells InclusionGuard exactly which parameter value to replace with built-in low-sensitivity test values. **You choose the parameter name**; `image` is only an example. The marker works with arbitrary non-empty parameter names in both supported URL styles.
 
 ### 1. Path-style parameter
 
 Input:
 ```text
-https://example.com/image=fuzz
+https://example.com/filename=fuzz
 ```
 Command:
 ```bash
-inclusionguard --url "https://example.com/image=fuzz" --lfi --output image-fuzz.html
+inclusionguard --url "https://example.com/filename=fuzz" --lfi --output filename-fuzz.html
 ```
-The scanner identifies the `image` parameter in the path segment and tests only that parameter.
+The scanner identifies the `filename` parameter in the path segment and tests only that parameter. Replace `filename` with any parameter name used by your application.
 
 ### 2. Nested path parameter, preserving query fields
 
 ```bash
-inclusionguard --url "https://example.com/gallery/image=fuzz?size=small" --lfi --output gallery-image.json
+inclusionguard --url "https://example.com/gallery/template=fuzz?size=small" --lfi --output gallery-image.json
 ```
-Only `image` is replaced. The `/gallery/` route and `size=small` query value are preserved.
+Only `template` is replaced. The `/gallery/` route and `size=small` query value are preserved.
 
 ### 3. Query-string parameter
 
 ```bash
-inclusionguard --url "https://example.com/view?image=fuzz&size=small" --lfi --output query-image.html
+inclusionguard --url "https://example.com/view?file=fuzz&size=small" --lfi --output query-image.html
 ```
-Only the `image` query parameter is tested; `size=small` is left unchanged.
+Only the `file` query parameter is tested; `size=small` is left unchanged.
 
 ### 4. Another parameter name
 
 ```bash
-inclusionguard --url "https://example.com/download?filename=fuzz" --lfi --output filename-report.json
+inclusionguard --url "https://example.com/download?document=fuzz" --lfi --output document-report.json
 ```
 
 ### 5. Automatic discovery without a marker
@@ -123,7 +124,7 @@ Confirm you own https://example.com/image=fuzz or have explicit permission to te
   "requests_sent": 5,
   "findings": [],
   "notes": [
-    "Explicit fuzz marker detected for: image. Only these marked parameter(s) are tested.",
+    "Explicit fuzz marker detected for: filename. Only these marked parameter(s) are tested.",
     "No low-sensitivity canary was observed. This does not prove the target is free of LFI/path-traversal vulnerabilities."
   ]
 }
