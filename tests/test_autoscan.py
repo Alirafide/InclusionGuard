@@ -415,3 +415,14 @@ def test_constructor_emits_validation_and_scope_stages():
     AutoScanner("http://localhost/", progress_callback=events.append)
     stages = [e.get("stage") for e in events if e["event"] == "stage"]
     assert stages == ["validation", "scope", "ready"]
+
+
+def test_redact_url_removes_url_userinfo_and_sensitive_query_values():
+    safe = AutoScanner._redact_url(
+        "https://space-user:private-password@example.test/view?token=top-secret&file=public"
+    )
+    assert "space-user" not in safe
+    assert "private-password" not in safe
+    assert "top-secret" not in safe
+    assert "example.test" in safe
+    assert "file=public" in safe
