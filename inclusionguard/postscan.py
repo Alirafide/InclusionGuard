@@ -156,7 +156,12 @@ def main(argv=None):
         print("Authorization not confirmed; no POST requests sent.")
         return 2
     template = json.loads(Path(args.template).read_text(encoding="utf-8"))
+    from .history import ScanHistory
+    history = ScanHistory()
+    scan_id = history.create(args.url, "json-post")
     result = scan_json_template(args.url, template, allow_post=True)
+    history.finish(scan_id, {"requests_sent": result["requests_sent"],
+        "findings": len(result["findings"]), "report": "stdout"})
     print(json.dumps(result, indent=2, ensure_ascii=False))
     return 1 if result["findings"] else 0
 
