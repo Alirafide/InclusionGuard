@@ -52,7 +52,7 @@ jobs:
           inclusionguard --inspect-payloads
           inclusionguard --history
           inclusionguard-post-json --help
-          python3 -c "import inclusionguard.gui; from inclusionguard.pdf_reports import write_pdf_report; print('v3 optional modules import successfully')"
+          python3 -c "import inclusionguard.gui; from inclusionguard.pdf_reports import write_pdf_report; import tempfile; write_pdf_report({'target': 'https://example.test', 'findings': []}, tempfile.mktemp(suffix='.pdf')); print('v3 optional modules import successfully')"
           dpkg -s inclusionguard
           dpkg -L inclusionguard
           test -x /usr/bin/inclusionguard
