@@ -10,7 +10,7 @@ from .autoscan import AutoScanner, LFI_PAYLOADS, PARAMETER_WORDS, ScopeError
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="inclusionguard",
-        description="InclusionGuard 2.2.1 — automatic parameter fuzzing and bounded LFI/RFI assessment for authorized targets.",
+        description="InclusionGuard 2.3.0 — focused LFI/RFI assessment and bounded LFI/RFI assessment for authorized targets.",
         epilog="Examples: --url https://staging.example/file=fuzz OR --url https://staging.example/view?template=fuzz",
     )
     p.add_argument("--url", help="Target URL; use /<parameter>=fuzz or ?<parameter>=fuzz (any parameter name) to select one explicitly")
