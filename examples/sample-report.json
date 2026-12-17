@@ -5,12 +5,15 @@
   "finished_at": "2026-12-17T12:00:02+00:00",
   "pages_discovered": 1,
   "parameters_discovered": 1,
+  "parameter_candidates": 1,
+  "parameters_tested": 1,
+  "tested_parameter_names": ["filename"],
   "requests_sent": 3,
   "findings": [],
   "notes": [
     "Authorization is required: run only against systems you own or have explicit permission to test.",
     "Same-origin GET requests only; forms are not submitted and redirects are not followed.",
-    "Explicit fuzz marker detected for: filename. Only these marked parameter(s) are tested.",
-    "No low-sensitivity canary was observed. This does not prove the target is free of LFI/path-traversal vulnerabilities."
+    "Explicit fuzz marker detected for: filename. Only those exact marker locations are tested.",
+    "No repeatable low-sensitivity canary was observed. This does not prove the target is free of LFI/path-traversal vulnerabilities."
   ]
 }
