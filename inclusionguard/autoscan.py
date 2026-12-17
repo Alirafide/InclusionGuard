@@ -577,7 +577,7 @@ class AutoScanner:
                 if pending and pending[0] == indicator and pending[1] == normalized:
                     report.findings.append(Finding(
                         "LFI / Path Traversal",
-                        "High",
+                        "High" if confidence == "High" else "Medium",
                         confidence,
                         self._redact_url(self._parameter_url(endpoint, param, "[REDACTED_CANARY]", marker_kind)),
                         param,
