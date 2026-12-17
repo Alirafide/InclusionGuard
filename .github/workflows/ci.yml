@@ -57,6 +57,14 @@ jobs:
           test -f /usr/share/doc/inclusionguard/docs/LIVE-MONITOR.md
           python3 -c "import inclusionguard; assert inclusionguard.__version__ == '2.3.1'"
           man --pager=cat inclusionguard >/dev/null
+      - name: Upload Debian package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: inclusionguard-deb-2.3.1
+          path: dist/inclusionguard_*_all.deb
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Verify package removal
         run: |
           sudo apt-get remove -y inclusionguard
