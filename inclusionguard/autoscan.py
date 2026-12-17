@@ -458,9 +458,12 @@ class AutoScanner:
         query = []
         for name, value in urllib.parse.parse_qsl(parsed.query, keep_blank_values=True):
             query.append((name, "[REDACTED]" if cls._is_sensitive_parameter(name) else value))
+        # Strip URL userinfo entirely; it must never appear in terminal output
+        # or generated reports, including when validation later rejects it.
+        safe_netloc = parsed.netloc.rsplit("@", 1)[-1]
         return urllib.parse.urlunsplit((
             parsed.scheme,
-            parsed.netloc,
+            safe_netloc,
             "/".join(path_segments),
             urllib.parse.urlencode(query, doseq=True),
             "",
