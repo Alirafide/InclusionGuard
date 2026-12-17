@@ -382,6 +382,8 @@ def test_early_corroborated_finding_closes_progress_plan(tmp_path):
     assert 95 in percentages and percentages[-1] == 100
     assert scanner.requests == 2
     assert len(report.findings) == 1
+    assert report.findings[0].confidence_score == 90
+    assert "independent probe" in report.findings[0].evidence_correlation.lower()
     skipped = [e for e in events if e["event"] == "probe_skip"]
     assert skipped and skipped[0]["skipped"] == 2
 
