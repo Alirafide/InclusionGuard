@@ -57,4 +57,4 @@ bash packaging/build-deb.sh
 
 The builder writes `dist/inclusionguard_2.3.1-1_all.deb` and validates package metadata. The package installs Python modules under `/usr/lib/python3/dist-packages/inclusionguard`, the executable at `/usr/bin/inclusionguard`, the man page at `/usr/share/man/man1/inclusionguard.1`, and documentation under `/usr/share/doc/inclusionguard/`.
 
-Launch the optional Tkinter GUI with `inclusionguard --gui`. PDF export from source installations requires `python -m pip install 'inclusionguard[pdf]'`.\n\nThe CLI still requires the operator to confirm authorization before target requests are sent.
+Launch the optional Tkinter GUI with `inclusionguard --gui` after installing `python3-tk` if your distribution does not include it. PDF export requires `python3-reportlab` for Debian packages, or `python -m pip install 'inclusionguard[pdf]'` for source installations.\n\nThe CLI still requires the operator to confirm authorization before target requests are sent.
