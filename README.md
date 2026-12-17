@@ -98,7 +98,7 @@ inclusionguard --url "https://example.com/download?document=fuzz" --lfi --output
 ```bash
 inclusionguard --url "https://staging.example.test/" --lfi --output auto-discovery.html
 ```
-Without a marker, the scanner crawls a small number of same-origin pages, collects query and GET-form parameter names, then checks a limited built-in candidate list.
+Without a marker, the scanner crawls a bounded number of same-origin pages, collecting URL query fields, anchor and embedded-resource routes (such as `img src` and `iframe src`), and GET-form field names before checking the built-in candidate list.
 
 ### 6. Passive RFI candidate discovery
 
@@ -175,7 +175,7 @@ Illustrative JSON schema, not a claim that example.com is vulnerable:
 - Default caps: 12 pages and 100 HTTP requests, with rate limiting, timeouts, and bounded response reads. The global request cap can stop a long candidate sweep early; the report distinguishes observed names from names actually tested.
 - LFI probes use only low-sensitivity OS-identification canaries such as `/etc/hostname` and Windows `win.ini`.
 - No password databases, private keys, application secrets, cloud metadata, log poisoning, file writes, code execution, or destructive tests.
-- GET requests only; forms are discovered but never submitted. The crawler does not inspect POST/JSON bodies, cookies, authorization headers, or JavaScript-generated routes.
+- GET requests only; forms are discovered but never submitted. The crawler follows same-origin anchors and embedded-resource references, but does not inspect POST/JSON bodies, cookies, authorization headers, or JavaScript-generated routes.
 - Cross-origin navigation and redirects are blocked.
 - Raw response bodies and authorization cookies are not written to reports.
 - Public hostnames resolving to private, loopback, link-local, multicast, or reserved addresses are blocked. Localhost is allowed for local test labs.
