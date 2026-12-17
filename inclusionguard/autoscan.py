@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import html
 import ipaddress
 import json
@@ -100,6 +101,74 @@ class AutoReport:
 
     def to_json(self):
         return json.dumps(self.to_dict(), indent=2, ensure_ascii=False)
+
+    def to_sarif(self) -> str:
+        """Render a SARIF 2.1.0 report without including raw response content."""
+        results = []
+        for finding in self.findings:
+            fingerprint_source = "|".join((finding.type, finding.url, finding.parameter))
+            level = "error" if finding.confidence.lower() == "high" else "warning"
+            results.append({
+                "ruleId": "IG-LFI-001",
+                "ruleIndex": 0,
+                "level": level,
+                "message": {
+                    "text": f"Corroborated low-sensitivity file canary evidence was observed in parameter '{finding.parameter}'."
+                },
+                "locations": [{
+                    "physicalLocation": {
+                        "artifactLocation": {"uri": finding.url}
+                    }
+                }],
+                "partialFingerprints": {
+                    "primaryLocationLineHash": hashlib.sha256(
+                        fingerprint_source.encode("utf-8")
+                    ).hexdigest()
+                },
+                "properties": {
+                    "severity": finding.severity,
+                    "confidence": finding.confidence,
+                    "parameter": finding.parameter,
+                    "httpStatus": finding.status_code,
+                    "probe": finding.payload_label,
+                    "evidence": finding.evidence,
+                    "remediation": finding.remediation,
+                },
+            })
+        document = {
+            "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+            "version": "2.1.0",
+            "runs": [{
+                "tool": {
+                    "driver": {
+                        "name": "InclusionGuard",
+                        "semanticVersion": "2.3.0",
+                        "informationUri": "https://github.com/Sp2ceT0ch/InclusionGuard",
+                        "rules": [{
+                            "id": "IG-LFI-001",
+                            "name": "LocalFileInclusion",
+                            "shortDescription": {
+                                "text": "Corroborated local file inclusion or path traversal canary."
+                            },
+                            "helpUri": "https://owasp.org/www-project-web-security-testing-guide/",
+                            "defaultConfiguration": {"level": "warning"},
+                        }],
+                    }
+                },
+                "results": results,
+                "properties": {
+                    "target": self.target,
+                    "mode": self.mode,
+                    "pagesDiscovered": self.pages_discovered,
+                    "parametersDiscovered": self.parameters_discovered,
+                    "parameterCandidates": self.parameter_candidates,
+                    "parametersTested": self.parameters_tested,
+                    "requestsSent": self.requests_sent,
+                    "notes": self.notes,
+                },
+            }],
+        }
+        return json.dumps(document, indent=2, ensure_ascii=False)
 
     def to_html(self):
         rows = []
@@ -434,8 +503,11 @@ class AutoScanner:
         report.requests_sent = self.requests
         report.finished_at = datetime.now(timezone.utc).isoformat()
         self.output.parent.mkdir(parents=True, exist_ok=True)
-        if self.output.suffix.lower() in {".html", ".htm"}:
+        suffix = self.output.suffix.lower()
+        if suffix in {".html", ".htm"}:
             self.output.write_text(report.to_html(), encoding="utf-8")
+        elif suffix == ".sarif":
+            self.output.write_text(report.to_sarif() + "\\n", encoding="utf-8")
         else:
-            self.output.write_text(report.to_json() + "\n", encoding="utf-8")
+            self.output.write_text(report.to_json() + "\\n", encoding="utf-8")
         return report
