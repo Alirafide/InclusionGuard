@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "inclusionguard"
 version = "2.3.0"
-description = "Automatic parameter fuzzing and bounded LFI/RFI candidate assessment for explicitly authorized targets"
+description = "Focused LFI/path-traversal assessment with parameter discovery and SARIF reporting for authorized targets"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
