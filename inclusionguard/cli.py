@@ -3,6 +3,8 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
+from .payload_inspector import inspect_payloads
+from .history import ScanHistory
 
 from . import __version__
 from .autoscan import AutoScanner, LFI_PAYLOADS, PARAMETER_WORDS, ScopeError
@@ -23,12 +25,29 @@ def build_parser() -> argparse.ArgumentParser:
     mode.add_argument("--rfi", action="store_true", help="Run passive RFI candidate discovery (no remote URL injection)")
     p.add_argument("--output", default="inclusionguard-report.json", help="Output path; .html and .sarif select those report formats (default: JSON)")
     p.add_argument("--no-live", action="store_true", help="Disable live terminal monitoring (useful for scripts and quiet automation)")
+    p.add_argument("--inspect-payloads", action="store_true", help="Inspect built-in canary payload metadata without sending requests")
+    p.add_argument("--history", action="store_true", help="List recent local scan history")
+    p.add_argument("--pdf-output", help="Also export a PDF report (requires inclusionguard[pdf])")
+    p.add_argument("--gui", action="store_true", help="Launch the optional desktop interface")
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.gui:
+        from .gui import main as gui_main
+        gui_main()
+        return 0
+    if args.inspect_payloads:
+        for item in inspect_payloads():
+            print(f"[{item.index}] {item.platform} | {item.encoding} | risk={item.risk} | {item.payload}")
+            print(f"    {item.purpose}")
+        return 0
+    if args.history:
+        for item in ScanHistory().list():
+            print(f"#{item['id']} {item['status']} {item['mode']} {item['target']} ({item['updated_at']})")
+        return 0
     if args.payloads:
         print("Built-in LFI canary payloads (low-sensitivity only):")
         for item in LFI_PAYLOADS:
@@ -62,7 +81,14 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         scanner = AutoScanner(args.url, mode=mode_name, output=args.output,
                               progress_callback=monitor)
+        history = ScanHistory()
+        scan_id = history.create(AutoScanner._redact_url(args.url), mode_name)
         report = scanner.scan()
+        history.finish(scan_id, {"requests_sent": report.requests_sent, "pages_discovered": report.pages_discovered, "parameters_tested": report.parameters_tested, "findings": len(report.findings), "report": str(Path(args.output).resolve())})
+        if args.pdf_output:
+            from .pdf_reports import write_pdf_report
+            write_pdf_report(report.to_dict(), args.pdf_output)
+            print(f"[+] PDF report saved: {Path(args.pdf_output).resolve()}")
         print(report.to_json())
         print(f"\n[+] Report saved: {Path(args.output).resolve()}")
         return 1 if report.findings else 0
