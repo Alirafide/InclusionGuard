@@ -55,12 +55,12 @@ jobs:
           test -f /usr/lib/python3/dist-packages/inclusionguard/monitor.py
           test -f /usr/share/man/man1/inclusionguard.1
           test -f /usr/share/doc/inclusionguard/docs/LIVE-MONITOR.md
-          python3 -c "import inclusionguard; assert inclusionguard.__version__ == '2.3.1'"
+          python3 -c "import inclusionguard; assert inclusionguard.__version__ == '3.0.0'"
           man --pager=cat inclusionguard >/dev/null
       - name: Upload Debian package artifact
         uses: actions/upload-artifact@v4
         with:
-          name: inclusionguard-deb-2.3.1
+          name: inclusionguard-deb-3.0.0
           path: dist/inclusionguard_*_all.deb
           if-no-files-found: error
           retention-days: 14
