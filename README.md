@@ -10,7 +10,16 @@ InclusionGuard is a compact command-line security testing tool for developers an
 
 > **Authorization required.** Use only on systems you own or have explicit written permission to assess. The tool asks for confirmation before sending test requests.
 
-## What's new in 3.0.0?\n\n- Advanced detection module with explicit confidence rationale and evidence correlation, integrated with the GET scanner.\n- Payload Inspector for the built-in low-sensitivity canary inventory.\n- Cooperative pause/resume/stop controls and a Tkinter desktop GUI with live scan events.\n- SQLite scan history and optional PDF export (`pip install .[pdf]`).\n- Opt-in plugin registry using the `inclusionguard.plugins` entry-point group.\n- Separate JSON POST canary command requiring `--allow-post` and a second authorization confirmation.\n\n## What's new in 2.3.1?
+## What's new in 3.0.0?
+
+- Advanced detection module with explicit confidence rationale and evidence correlation, integrated with the GET scanner.
+- Payload Inspector for the built-in low-sensitivity canary inventory.
+- Cooperative pause/resume/stop controls and a Tkinter desktop GUI with live scan events.
+- SQLite scan history and optional PDF export (`pip install .[pdf]`).
+- Opt-in plugin registry using the `inclusionguard.plugins` entry-point group.
+- Separate JSON POST canary command requiring `--allow-post` and a second authorization confirmation.
+
+## What's new in 2.3.1?
 
 - Default-on live monitoring displays target validation, DNS/scope checks, discovery, actual low-sensitivity canaries, HTTP outcomes, and response analysis.
 - Progress starts at 0%, respects the remaining request budget and early-stop decisions, and reaches 100% only after a successful report write.
@@ -41,7 +50,7 @@ Python 3.10+; no third-party runtime dependencies.
 Download the architecture-independent `inclusionguard_3.0.0-1_all.deb` package from [GitHub Releases](https://github.com/Sp2ceT0ch/InclusionGuard/releases), then install it with APT:
 
 ```bash
-sudo apt install ./inclusionguard_2.3.1-1_all.deb
+sudo apt install ./inclusionguard_3.0.0-1_all.deb
 inclusionguard --help
 ```
 
@@ -72,7 +81,7 @@ inclusionguard --wordlists
 inclusionguard --url "https://staging.example.test/" --lfi --output reports/scan.html
 ```
 
-The CLI exposes `--url`, `--help`, `--payloads`, `--inspect-payloads`, `--history`, `--wordlists`, `--lfi`, `--rfi`, `--output`, `--pdf-output`, and `--gui`. LFI is the default mode. LFI and RFI switches are mutually exclusive. The report format is selected by the output file extension (`.json`, `.html`, or `.sarif`).
+The CLI exposes `--url`, `--help`, `--payloads`, `--inspect-payloads`, `--history`, `--wordlists`, `--lfi`, `--rfi`, `--output`, `--pdf-output`, and `--gui`. LFI is the default mode. LFI and RFI switches are mutually exclusive. The report format is selected by the output file extension (`.json`, `.html`, or `.sarif`); `--pdf-output` adds a separate PDF export when the optional dependency is installed.
 
 ## Explicit parameter fuzzing
 
@@ -180,11 +189,40 @@ Illustrative JSON schema, not a claim that example.com is vulnerable:
 }
 ```
 
-## InclusionGuard 3.0 platform features\n\n### Desktop GUI and pause/resume\n\nInstall the project and run `inclusionguard-gui` or `inclusionguard --gui`. The desktop monitor displays live stages, payloads, HTTP outcomes, analysis, and progress. Pause and resume operate at safe request boundaries; Stop prevents the next request from being sent. Tkinter must be installed by the operating system.\n\n### Payload Inspector and scan history\n\nRun `inclusionguard --inspect-payloads` to inspect only the built-in canary inventory. Run `inclusionguard --history` to list recent local runs. SQLite history is stored at `~/.inclusionguard/history.sqlite3`; checkpoints intentionally exclude response bodies, cookies, and authorization values.\n\n### JSON POST scanning (separate command)\n\nPOST can change application state. Use only an endpoint explicitly approved for POST testing, and provide a JSON object with exactly one value equal to `__INCLUSIONGUARD_PROBE__`. The tool sends one baseline plus at most four low-sensitivity canaries and never follows redirects or sends cookies/authentication headers.\n\n```bash\ninclusionguard-post-json --url https://staging.example.test/api --template post-template.json --allow-post\n```\n\nThe command requires a separate interactive confirmation in addition to `--allow-post`. POST scanning is intentionally separate from the default GET crawler.\n\n### PDF reports\n\nInstall the optional dependency with `python -m pip install '.[pdf]'`, then add `--pdf-output report.pdf` to a normal scan command.\n\n### Plugin API\n\nPlugins are Python entry points in the `inclusionguard.plugins` group. They must be explicitly allowlisted by the caller before loading. Events are filtered to exclude response bodies, cookies, authorization values, and headers. See `docs/V3-PLATFORM.md`.\n\n## Report formats
+## InclusionGuard 3.0 platform features
+
+### Desktop GUI and pause/resume
+
+Install the project and run `inclusionguard-gui` or `inclusionguard --gui`. The desktop monitor displays live stages, payloads, HTTP outcomes, analysis, and progress. Pause and resume operate at safe request boundaries; Stop prevents the next request from being sent. Tkinter must be installed by the operating system.
+
+### Payload Inspector and scan history
+
+Run `inclusionguard --inspect-payloads` to inspect only the built-in canary inventory. Run `inclusionguard --history` to list recent local runs. SQLite history is stored at `~/.inclusionguard/history.sqlite3`; checkpoints intentionally exclude response bodies, cookies, and authorization values.
+
+### JSON POST scanning (separate command)
+
+POST can change application state. Use only an endpoint explicitly approved for POST testing, and provide a JSON object with exactly one value equal to `__INCLUSIONGUARD_PROBE__`. The tool sends one baseline plus at most four low-sensitivity canaries and never follows redirects or sends cookies/authentication headers.
+
+```bash
+inclusionguard-post-json --url https://staging.example.test/api --template post-template.json --allow-post
+```
+
+The command requires a separate interactive confirmation in addition to `--allow-post`. POST scanning is intentionally separate from the default GET crawler.
+
+### PDF reports
+
+Install the optional dependency with `python -m pip install '.[pdf]'`, then add `--pdf-output report.pdf` to a normal scan command.
+
+### Plugin API
+
+Plugins are Python entry points in the `inclusionguard.plugins` group. They must be explicitly allowlisted by the caller before loading. Events are filtered to exclude response bodies, cookies, authorization values, and headers. See `docs/V3-PLATFORM.md`.
+
+## Report formats
 
 - `.json`: machine-readable report for automation.
 - `.html` / `.htm`: standalone report with summary metrics, findings, evidence descriptions, and remediation.
 - `.sarif`: SARIF 2.1.0 output for code-scanning and CI integrations ([sample report](examples/sample-report.sarif)).
+- PDF: optional export via `--pdf-output FILE` after installing `python -m pip install '.[pdf]'`.
 - Other extensions are written as JSON.
 
 ## Safety boundaries
