@@ -143,6 +143,12 @@ RFI mode lists potential file/URL parameters only. It does not inject arbitrary 
 | `--rfi` | Passive RFI candidate discovery |
 | `--payloads` | Print low-sensitivity built-in canaries |
 | `--wordlists` | Print parameter candidates |
+| `--inspect-payloads` | Inspect built-in canaries without sending requests |
+| `--history` | List local scan history |
+| `--pdf-output FILE` | Export a PDF report (optional ReportLab dependency) |
+| `--gui` | Launch the desktop GUI |
+
+The separate `inclusionguard-post-json` command requires a JSON template and the explicit `--allow-post` opt-in.
 | `--output FILE` | Save JSON; use `.html` / `.htm` for HTML or `.sarif` for SARIF 2.1.0 |
 | `--no-live` | Disable live terminal monitoring for quiet automation |
 
@@ -261,6 +267,12 @@ CI runs Python 3.10–3.13.
 - `inclusionguard/academy.py` — PortSwigger Academy profiles
 - `inclusionguard/ctf.py` — bounded CTF helper
 - `inclusionguard/reporting.py` — escaped HTML reporting
+- `inclusionguard/detection.py` — evidence correlation and confidence scoring
+- `inclusionguard/history.py` — SQLite history and pause/resume/stop control
+- `inclusionguard/plugins.py` — opt-in plugin registry
+- `inclusionguard/postscan.py` — explicit JSON POST scanning
+- `inclusionguard/gui.py` — Tkinter desktop interface
+- `inclusionguard/pdf_reports.py` — optional PDF reporting
 - `tests/` — regression and local integration tests
 
 MIT License. See [LICENSE](LICENSE). Project maintenance and release coordination: **Sp2ceT0ch**.
