@@ -28,3 +28,22 @@ jobs:
         run: python -m pytest -q
       - name: Build package
         run: python -m build
+
+  debian-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build .deb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev python3
+          bash packaging/build-deb.sh
+      - name: Inspect package
+        run: |
+          dpkg-deb --info dist/inclusionguard_*_all.deb
+          dpkg-deb --contents dist/inclusionguard_*_all.deb
+      - name: Install and smoke-test
+        run: |
+          sudo apt-get install -y ./dist/inclusionguard_*_all.deb
+          inclusionguard --help
+          inclusionguard --payloads
