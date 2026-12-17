@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import html
 import ipaddress
 import json
@@ -14,13 +15,13 @@ from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 
-USER_AGENT = "InclusionGuard/2.1 (+authorized, non-destructive assessment)"
+USER_AGENT = "InclusionGuard/2.3.0 (+authorized, non-destructive assessment)"
 MAX_BODY = 750_000
 LFI_PAYLOADS = (
     "../../../../../../../../etc/hostname",
     "..%2f..%2f..%2f..%2f..%2f..%2fetc%2fhostname",
-    "..%252f..%252f..%252f..%252fetc%252fhostname",
-    "..\\..\\..\\..\\Windows\\win.ini",
+    r"..\..\..\..\Windows\win.ini",
+    "..%5c..%5c..%5cWindows%5cwin.ini",
 )
 LFI_MARKERS = ("localhost", "[fonts]", "for 16-bit app support")
 PARAMETER_WORDS = (
@@ -51,9 +52,35 @@ class _PageParser(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        if tag == "a" and attrs.get("href"):
+        if tag in {"a", "area"} and attrs.get("href"):
             self.links.append(attrs["href"])
-        elif tag == "form":
+
+        # File and document handlers frequently expose parameterized routes in
+        # resource attributes rather than in ordinary anchor links.
+        resource_attributes = {
+            "img": ("src",),
+            "iframe": ("src",),
+            "frame": ("src",),
+            "source": ("src",),
+            "script": ("src",),
+            "link": ("href",),
+            "video": ("src", "poster"),
+            "audio": ("src",),
+            "object": ("data",),
+            "embed": ("src",),
+        }
+        for attribute in resource_attributes.get(tag, ()):
+            value = attrs.get(attribute)
+            if value:
+                self.links.append(value)
+
+        if tag == "img" and attrs.get("srcset"):
+            for candidate in attrs["srcset"].split(","):
+                value = candidate.strip().split()
+                if value:
+                    self.links.append(value[0])
+
+        if tag == "form":
             self._action = attrs.get("action") or ""
             self._method = (attrs.get("method") or "get").lower()
             self._names = []
@@ -89,6 +116,9 @@ class AutoReport:
     pages_discovered: int = 0
     parameters_discovered: int = 0
     requests_sent: int = 0
+    parameter_candidates: int = 0
+    parameters_tested: int = 0
+    tested_parameter_names: list[str] = field(default_factory=list)
     findings: list[Finding] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
 
@@ -97,6 +127,75 @@ class AutoReport:
 
     def to_json(self):
         return json.dumps(self.to_dict(), indent=2, ensure_ascii=False)
+
+    def to_sarif(self) -> str:
+        """Render a SARIF 2.1.0 report without including raw response content."""
+        results = []
+        for finding in self.findings:
+            fingerprint_source = "|".join((finding.type, finding.url, finding.parameter))
+            level = "error" if finding.confidence.lower() == "high" else "warning"
+            results.append({
+                "ruleId": "IG-LFI-001",
+                "ruleIndex": 0,
+                "level": level,
+                "message": {
+                    "text": f"Corroborated low-sensitivity file canary evidence was observed in parameter '{finding.parameter}'."
+                },
+                "locations": [{
+                    "physicalLocation": {
+                        "artifactLocation": {"uri": finding.url}
+                    }
+                }],
+                "partialFingerprints": {
+                    "primaryLocationLineHash": hashlib.sha256(
+                        fingerprint_source.encode("utf-8")
+                    ).hexdigest()
+                },
+                "properties": {
+                    "severity": finding.severity,
+                    "confidence": finding.confidence,
+                    "parameter": finding.parameter,
+                    "httpStatus": finding.status_code,
+                    "probe": finding.payload_label,
+                    "evidence": finding.evidence,
+                    "remediation": finding.remediation,
+                },
+            })
+        document = {
+            "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+            "version": "2.1.0",
+            "runs": [{
+                "tool": {
+                    "driver": {
+                        "name": "InclusionGuard",
+                        "semanticVersion": "2.3.0",
+                        "informationUri": "https://github.com/Sp2ceT0ch/InclusionGuard",
+                        "rules": [{
+                            "id": "IG-LFI-001",
+                            "name": "LocalFileInclusion",
+                            "shortDescription": {
+                                "text": "Corroborated local file inclusion or path traversal canary."
+                            },
+                            "helpUri": "https://owasp.org/www-project-web-security-testing-guide/",
+                            "defaultConfiguration": {"level": "warning"},
+                        }],
+                    }
+                },
+                "results": results,
+                "properties": {
+                    "target": self.target,
+                    "mode": self.mode,
+                    "pagesDiscovered": self.pages_discovered,
+                    "parametersDiscovered": self.parameters_discovered,
+                    "parameterCandidates": self.parameter_candidates,
+                    "parametersTested": self.parameters_tested,
+                    "requestsSent": self.requests_sent,
+                    "testedParameterNames": self.tested_parameter_names,
+                    "notes": self.notes,
+                },
+            }],
+        }
+        return json.dumps(document, indent=2, ensure_ascii=False)
 
     def to_html(self):
         rows = []
@@ -107,12 +206,14 @@ class AutoReport:
         if not rows:
             rows.append('<tr><td colspan="9">No verified canary findings.</td></tr>')
         notes = "".join(f"<li>{html.escape(n)}</li>" for n in self.notes)
+        tested_names = html.escape(", ".join(self.tested_parameter_names) or "None")
         return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>InclusionGuard Report</title><style>
 body{{font:15px/1.55 system-ui,sans-serif;margin:2rem;background:#f4f6fa;color:#172033}}main{{max-width:1200px;margin:auto}}header,.card{{background:#fff;padding:1.3rem;border-radius:12px;margin:1rem 0;box-shadow:0 2px 12px #17203312}}.muted{{color:#667085}}.stats{{display:flex;gap:1rem;flex-wrap:wrap}}.stats div{{background:#eef3fb;padding:.8rem 1rem;border-radius:8px}}table{{border-collapse:collapse;width:100%;background:#fff}}th,td{{padding:.7rem;border-bottom:1px solid #e5e7eb;text-align:left;vertical-align:top;overflow-wrap:anywhere}}th{{background:#edf2f8}}.tablewrap{{overflow:auto}}</style></head><body><main>
 <header><h1>InclusionGuard</h1><div class="muted">Automated Web Security Assessment · {html.escape(self.started_at)}</div><p><b>Target:</b> {html.escape(self.target)}</p><p><b>Mode:</b> {html.escape(self.mode.upper())}</p></header>
-<section class="card stats"><div><b>{self.pages_discovered}</b><br>Pages</div><div><b>{self.parameters_discovered}</b><br>Parameters</div><div><b>{self.requests_sent}</b><br>Requests</div><div><b>{len(self.findings)}</b><br>Findings</div></section>
+<section class="card stats"><div><b>{self.pages_discovered}</b><br>Pages</div><div><b>{self.parameters_discovered}</b><br>Observed parameters</div><div><b>{self.parameter_candidates}</b><br>Candidate names</div><div><b>{self.parameters_tested}</b><br>Parameter tests</div><div><b>{self.requests_sent}</b><br>Requests</div><div><b>{len(self.findings)}</b><br>Findings</div></section>
+<section class="card"><h2>Coverage</h2><p><b>Observed parameters:</b> {self.parameters_discovered} · <b>Candidate names:</b> {self.parameter_candidates} · <b>Parameter tests:</b> {self.parameters_tested}</p><p><b>Names tested:</b> {tested_names}</p></section>
 <section class="card"><h2>Findings</h2><div class="tablewrap"><table><thead><tr><th>Type</th><th>Severity</th><th>Confidence</th><th>URL</th><th>Parameter</th><th>Probe</th><th>HTTP</th><th>Evidence</th><th>Remediation</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div></section>
-<section class="card"><h2>Scope & Notes</h2><ul>{notes}</ul><p class="muted">Generated by InclusionGuard 2.2.0. A negative result does not prove that the target is secure.</p></section></main></body></html>"""
+<section class="card"><h2>Scope & Notes</h2><ul>{notes}</ul><p class="muted">Generated by InclusionGuard 2.3.0. A negative result does not prove that the target is secure.</p></section></main></body></html>"""
 
 
 class AutoScanner:
@@ -238,9 +339,13 @@ class AutoScanner:
             if urllib.parse.unquote(raw_name) == name and urllib.parse.unquote(raw_value).lower() == "fuzz":
                 segments[index] = raw_name + "=" + urllib.parse.quote(value, safe="")
                 return urllib.parse.urlunsplit((p.scheme, p.netloc, "/".join(segments), p.query, ""))
-        raise ValueError(f"No image=fuzz-style path marker found for parameter {name!r}")
+        raise ValueError(f"No {name}=fuzz-style path marker found for the selected parameter")
 
-    def _parameter_url(self, endpoint: str, name: str, value: str) -> str:
+    def _parameter_url(self, endpoint: str, name: str, value: str, marker_kind: str | None = None) -> str:
+        if marker_kind == "path":
+            return self._set_path_param(endpoint, name, value)
+        if marker_kind == "query":
+            return self._set_param(endpoint, name, value)
         if any(marker_name == name for _, marker_name in self._path_markers_for(endpoint)):
             return self._set_path_param(endpoint, name, value)
         return self._set_param(endpoint, name, value)
@@ -281,92 +386,194 @@ class AutoScanner:
                 endpoints[current] = names
         return endpoints
 
+    @staticmethod
+    def _is_sensitive_parameter(name: str) -> bool:
+        normalized = urllib.parse.unquote(name).strip().lower().replace("-", "_")
+        exact = {
+            "token", "access_token", "accesstoken", "refresh_token", "refreshtoken", "id_token", "idtoken", "secret",
+            "client_secret", "clientsecret", "password", "passwd", "pwd", "api_key", "apikey",
+            "access_key", "session", "sessionid", "session_id", "auth",
+            "authorization", "credential", "credentials", "signature", "sig", "jwt",
+        }
+        return (
+            normalized in exact
+            or normalized.endswith(("_token", "_secret", "_password", "_passwd", "_key", "_session", "_credential", "_signature"))
+        )
+
+    @classmethod
+    def _redact_url(cls, url: str) -> str:
+        """Mask credential-like values in report URLs while leaving request URLs intact."""
+        parsed = urllib.parse.urlsplit(url)
+        path_segments = []
+        for segment in parsed.path.split("/"):
+            if "=" in segment:
+                raw_name, raw_value = segment.split("=", 1)
+                if cls._is_sensitive_parameter(raw_name):
+                    segment = raw_name + "=" + urllib.parse.quote("[REDACTED]", safe="")
+            path_segments.append(segment)
+        query = []
+        for name, value in urllib.parse.parse_qsl(parsed.query, keep_blank_values=True):
+            query.append((name, "[REDACTED]" if cls._is_sensitive_parameter(name) else value))
+        return urllib.parse.urlunsplit((
+            parsed.scheme,
+            parsed.netloc,
+            "/".join(path_segments),
+            urllib.parse.urlencode(query, doseq=True),
+            "",
+        ))
+
+    @staticmethod
+    def _candidate_names(observed: set[str] | list[str]) -> list[str]:
+        """Return observed names first, then the built-in candidate inventory."""
+        result: list[str] = []
+        for name in sorted(observed) + list(PARAMETER_WORDS):
+            name = str(name).strip()
+            if name and len(name) <= 64 and name.lower() not in {
+                "submit", "csrf", "token", "password", "passwd", "auth", "session"
+            } and name not in result:
+                result.append(name)
+        return result
+
+    @staticmethod
+    def _response_indicator(body: bytes, baseline: bytes, content_type: str) -> tuple[str, str] | None:
+        """Classify only repeatable, low-sensitivity canary-shaped response evidence."""
+        if not body or body.strip() == baseline.strip():
+            return None
+        text = body.decode("utf-8", "replace")
+        lower = text.lower()
+        baseline_lower = baseline.decode("utf-8", "replace").lower()
+        for marker in LFI_MARKERS:
+            if marker.lower() in lower and marker.lower() not in baseline_lower:
+                return marker, "High"
+
+        # A one-line hostname-like value is only a heuristic. It must be corroborated
+        # by an identical response to a second, distinct traversal representation.
+        ctype = (content_type or "").lower()
+        if ctype.startswith("text/plain") or "application/json" in ctype:
+            candidate = text.strip()
+            if (
+                candidate
+                and len(candidate) <= 255
+                and "\n" not in candidate
+                and "\r" not in candidate
+                and candidate[0].isalnum()
+                and all(ch.isalnum() or ch in ".-_" for ch in candidate)
+                and candidate.lower() not in baseline_lower
+            ):
+                return "hostname-like canary content", "Medium"
+        return None
+
     def scan(self):
-        report = AutoReport(self.base, self.mode, datetime.now(timezone.utc).isoformat())
+        report = AutoReport(self._redact_url(self.base), self.mode, datetime.now(timezone.utc).isoformat())
         report.notes.extend([
             "Authorization is required: run only against systems you own or have explicit permission to test.",
-            "Explicit fuzz markers use the form /image=fuzz or ?image=fuzz; only the marked parameter is tested.",
-            "Same-origin GET requests only; forms are not submitted and redirects are not followed.",
-            "LFI checks use low-sensitivity OS-identification canaries only.",
-            "No password files, private keys, application secrets, cloud metadata, log poisoning, or code execution are attempted.",
+            "Explicit fuzz markers accept any parameter name using /<parameter>=fuzz or ?<parameter>=fuzz.",
+            "Same-origin GET requests only; forms are discovered but never submitted and redirects are not followed.",
+            "Credential-like values in query and path parameters are redacted from reports; actual request values are not changed.",
+            "Automatic discovery covers URL query fields, same-origin navigation and embedded file/resource references, and GET-form field names.",
+            "POST/JSON bodies, cookies, authorization headers, JavaScript-only routes, and authenticated workflows are outside automatic discovery coverage.",
+            "LFI probes use low-sensitivity OS-identification canaries only.",
+            "No password databases, private keys, application secrets, cloud metadata, log poisoning, file writes, or code execution are attempted.",
         ])
         endpoints = self.discover()
         report.pages_discovered = len(endpoints)
-        params = {k for names in endpoints.values() for k in names}
-        params.update(PARAMETER_WORDS)
-        params = {p for p in params if p and len(p) <= 64 and p.lower() not in {"submit", "csrf", "token", "password", "passwd", "auth", "session"}}
-        report.parameters_discovered = len(params)
+
+        observed = {name for names in endpoints.values() for name in names if name}
+        report.parameters_discovered = len(observed)
+
         if self.explicit_fuzz:
             marker_names = ", ".join(str(spec[2]) for spec in self._explicit_marker_specs)
-            report.notes.append(f"Explicit fuzz marker detected for: {marker_names}. Only these marked parameter(s) are tested.")
+            selected_names = {str(spec[2]) for spec in self._explicit_marker_specs}
+            report.notes.append(
+                f"Explicit fuzz marker detected for: {marker_names}. Only those exact marker locations are tested."
+            )
+            report.parameter_candidates = len(selected_names)
+        else:
+            all_candidates = self._candidate_names(observed)
+            report.parameter_candidates = len(all_candidates)
+
+        def test_parameter(endpoint: str, param: str, marker_kind: str | None = None) -> bool:
+            pending: tuple[str, bytes, str] | None = None
+            for index, payload in enumerate(LFI_PAYLOADS):
+                if self.requests >= self.max_requests:
+                    return False
+                probe_url = self._parameter_url(endpoint, param, payload, marker_kind)
+
+                status, ctype, body = self._request(probe_url)
+                if status is None or not 200 <= status < 300:
+                    pending = None
+                    continue
+                signal = self._response_indicator(body, self._baseline.get(endpoint, b""), ctype)
+                if signal is None:
+                    pending = None
+                    continue
+                indicator, confidence = signal
+                normalized = body.strip()
+                if pending and pending[0] == indicator and pending[1] == normalized:
+                    report.findings.append(Finding(
+                        "LFI / Path Traversal",
+                        "High",
+                        confidence,
+                        self._redact_url(self._parameter_url(endpoint, param, "[REDACTED_CANARY]", marker_kind)),
+                        param,
+                        f"low-sensitivity canary variants {pending[2]} and {index + 1}",
+                        status,
+                        f"Two distinct traversal representations returned the same canary-shaped evidence ({indicator!r}); response body was not stored.",
+                        "Avoid passing user-controlled paths to file APIs. Canonicalize paths, enforce an allowlisted base directory, reject traversal after decoding, and run with least privilege.",
+                    ))
+                    return True
+                pending = (indicator, normalized, str(index + 1))
+            return False
 
         if self.mode == "lfi":
-            def test_parameter(endpoint: str, param: str) -> bool:
-                for index, payload in enumerate(LFI_PAYLOADS):
-                    if self.requests >= self.max_requests:
-                        return False
-                    status, _, body = self._request(self._parameter_url(endpoint, param, payload))
-                    if status is None:
-                        continue
-                    text = body.decode("utf-8", "replace").lower()
-                    baseline = self._baseline.get(endpoint, b"").decode("utf-8", "replace").lower()
-                    marker = next((m for m in LFI_MARKERS if m in text and m not in baseline), None)
-                    if marker is None and body != self._baseline.get(endpoint, b"") and status < 400:
-                        candidate = text.strip()
-                        if len(candidate) <= 255 and "\n" not in candidate and "<" not in candidate and ">" not in candidate and all(ch.isalnum() or ch in ".-_" for ch in candidate):
-                            marker = "hostname-like canary content"
-                    if marker:
-                        report.findings.append(Finding(
-                            "LFI / Path Traversal", "High", "High",
-                            self._parameter_url(endpoint, param, "[REDACTED_CANARY]"), param,
-                            f"low-sensitivity canary variant {index + 1}", status,
-                            f"Response contained a low-sensitivity OS canary indicator ({marker!r}); response body was not stored.",
-                            "Avoid passing user-controlled paths to file APIs. Canonicalize paths, enforce an allowlisted base directory, reject traversal after decoding, and run with least privilege.",
-                        ))
-                        return True
-                return False
-
-            # An explicit fuzz marker is a precise instruction: test only that parameter.
+            targets: list[tuple[str, str, str | None]] = []
             if self.explicit_fuzz:
-                selected_names = {str(spec[2]) for spec in self._explicit_marker_specs}
-                targets = [(self.base, selected_names)] if self.base in endpoints else []
+                if self.base in endpoints:
+                    targets = [(self.base, str(spec[2]), str(spec[0])) for spec in self._explicit_marker_specs]
             else:
-                targets = list(endpoints.items())
+                for endpoint, names in endpoints.items():
+                    for name in sorted(names):
+                        if name:
+                            targets.append((endpoint, name, None))
+                for endpoint, names in endpoints.items():
+                    for name in PARAMETER_WORDS:
+                        if name not in names:
+                            targets.append((endpoint, name, None))
 
-            # Prioritize observed parameters; explicit mode never fans out to unrelated names.
-            for endpoint, discovered in targets:
-                selected = sorted(discovered.intersection(selected_names)) if self.explicit_fuzz else sorted(discovered)
-                for param in selected:
-                    if test_parameter(endpoint, param):
-                        break
-                    if self.requests >= self.max_requests:
-                        break
-                if self.requests >= self.max_requests or report.findings:
+            seen_targets: set[tuple[str, str, str | None]] = set()
+            for endpoint, param, marker_kind in targets:
+                key = (endpoint, param, marker_kind)
+                if key in seen_targets:
+                    continue
+                seen_targets.add(key)
+                if self.requests >= self.max_requests:
                     break
-            if not self.explicit_fuzz and not report.findings and self.requests < self.max_requests:
-                for endpoint, discovered in endpoints.items():
-                    for param in PARAMETER_WORDS[:3]:
-                        if param in discovered:
-                            continue
-                        if test_parameter(endpoint, param):
-                            break
-                        if self.requests >= self.max_requests:
-                            break
-                    if self.requests >= self.max_requests or report.findings:
-                        break
-        else:
-            report.notes.append("RFI mode is passive candidate discovery only; no external URL is injected or fetched automatically.")
-            report.notes.append("Potential file/URL parameters: " + (", ".join(sorted(params)[:40]) or "none"))
+                report.parameters_tested += 1
+                if param not in report.tested_parameter_names:
+                    report.tested_parameter_names.append(param)
+                if test_parameter(endpoint, param, marker_kind) and not self.explicit_fuzz:
+                    break
+                if self.requests >= self.max_requests:
+                    break
 
-        if self.requests >= self.max_requests:
-            report.notes.append("Stopped at the built-in 100-request safety budget.")
-        if not report.findings and self.mode == "lfi":
-            report.notes.append("No low-sensitivity canary was observed. This does not prove the target is free of LFI/path-traversal vulnerabilities.")
+            if self.requests >= self.max_requests and report.parameters_tested < len(targets):
+                report.notes.append("Stopped at the built-in 100-request safety budget; some candidate parameter checks may remain untested.")
+        else:
+            report.notes.append("RFI mode is passive candidate discovery only; it does not inject external URLs or perform callback tests.")
+            report.notes.append("Potential file/URL parameter names (observed and built-in candidates): " + ", ".join(self._candidate_names(observed)[:60]))
+
+        if report.findings:
+            report.notes.append("A canary match is strong evidence for manual validation, not a substitute for confirming impact in the application owner's test environment.")
+        elif self.mode == "lfi":
+            report.notes.append("No repeatable low-sensitivity canary was observed. This does not prove the target is free of LFI/path-traversal vulnerabilities.")
         report.requests_sent = self.requests
         report.finished_at = datetime.now(timezone.utc).isoformat()
         self.output.parent.mkdir(parents=True, exist_ok=True)
-        if self.output.suffix.lower() in {".html", ".htm"}:
+        suffix = self.output.suffix.lower()
+        if suffix in {".html", ".htm"}:
             self.output.write_text(report.to_html(), encoding="utf-8")
+        elif suffix == ".sarif":
+            self.output.write_text(report.to_sarif() + "\n", encoding="utf-8")
         else:
             self.output.write_text(report.to_json() + "\n", encoding="utf-8")
         return report

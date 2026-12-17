@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use InclusionGuard in research or professional work, please cite this project."
+title: "InclusionGuard"
+version: "2.3.0"
+date-released: "2026-12-17"
+authors:
+  - name: "Sp2ceT0ch"
+repository-code: "https://github.com/Sp2ceT0ch/InclusionGuard"
+license: "MIT"
+abstract: >-
+  A focused command-line tool for authorized local file inclusion and path-traversal
+  assessment, with parameter discovery, corroborated low-sensitivity canary checks,
+  and JSON, HTML, and SARIF reporting.

@@ -10,16 +10,16 @@ from .autoscan import AutoScanner, LFI_PAYLOADS, PARAMETER_WORDS, ScopeError
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="inclusionguard",
-        description="InclusionGuard 2.2 — automatic parameter fuzzing and bounded LFI/RFI assessment for authorized targets.",
-        epilog="Example: inclusionguard --url https://staging.example/image=fuzz --lfi --output reports/image-fuzz.html",
+        description="InclusionGuard 2.3.0 — focused LFI and path-traversal assessment for authorized targets.",
+        epilog="Examples: --url https://staging.example/file=fuzz OR --url https://staging.example/view?template=fuzz",
     )
-    p.add_argument("--url", help="Target URL; use /image=fuzz or ?image=fuzz to fuzz one parameter explicitly")
+    p.add_argument("--url", help="Target URL; use /<parameter>=fuzz or ?<parameter>=fuzz (any parameter name) to select one explicitly")
     p.add_argument("--payloads", action="store_true", help="List the built-in non-destructive LFI canary payloads and exit")
     p.add_argument("--wordlists", action="store_true", help="List built-in parameter wordlist and exit")
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--lfi", action="store_true", help="Run bounded LFI/path-traversal canary checks")
     mode.add_argument("--rfi", action="store_true", help="Run passive RFI candidate discovery (no remote URL injection)")
-    p.add_argument("--output", default="inclusionguard-report.json", help="JSON report path (default: inclusionguard-report.json)")
+    p.add_argument("--output", default="inclusionguard-report.json", help="Output path; .html and .sarif select those report formats (default: JSON)")
     return p
 
 

@@ -13,7 +13,7 @@ from pathlib import PurePosixPath, PureWindowsPath
 from typing import Iterable
 
 
-USER_AGENT = "InclusionGuard/1.0 (+authorized security testing; contact site owner)"
+USER_AGENT = "InclusionGuard/2.3.0 (+authorized security testing)"
 
 
 class ScopeError(ValueError):

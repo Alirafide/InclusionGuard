@@ -23,7 +23,7 @@ from dataclasses import asdict, dataclass, field
 from html.parser import HTMLParser
 from pathlib import PurePosixPath
 
-USER_AGENT = "InclusionGuard/1.3 (+authorized CTF/LFI testing)"
+USER_AGENT = "InclusionGuard/2.3.0 (+authorized CTF/LFI testing)"
 MAX_RESPONSE_BYTES = 1_000_000
 PASSWD_RE = re.compile(rb"(?m)^root:[^:\r\n]*:0:0:")
 WIN_INI_RE = re.compile(rb"(?im)^\[(fonts|extensions|mci extensions|boot)\]")

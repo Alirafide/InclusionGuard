@@ -149,3 +149,159 @@ def test_explicit_marker_does_not_expand_to_unrelated_parameter_candidates():
     scanner.explicit_fuzz = True
     scanner._explicit_marker_specs = [("path", 1, "image")]
     assert scanner._parameter_url("https://example.test/image=fuzz", "image", "safe") == "https://example.test/image=safe"
+
+
+def test_fuzz_marker_accepts_arbitrary_parameter_names():
+    for name in ("file", "filename", "path", "page", "template", "include", "src", "image"):
+        path_marker = AutoScanner._extract_fuzz_markers(f"https://example.test/{name}=fuzz")
+        query_marker = AutoScanner._extract_fuzz_markers(f"https://example.test/view?{name}=fuzz")
+        assert path_marker == [("path", 1, name)]
+        assert query_marker == [("query", name, name)]
+
+
+def test_path_parameter_replacement_is_not_image_specific():
+    for name in ("file", "filename", "path", "page", "template", "include", "src"):
+        url = f"https://example.test/{name}=fuzz?keep=1"
+        result = AutoScanner._set_path_param(url, name, "canary")
+        assert result == f"https://example.test/{name}=canary?keep=1"
+
+
+def test_candidate_names_include_full_wordlist_after_observed_names():
+    names = AutoScanner._candidate_names({"custom_asset"})
+    assert names[0] == "custom_asset"
+    assert set(PARAMETER_WORDS).issubset(names)
+    assert len(names) == len(set(names))
+
+
+def test_lfi_indicator_requires_baseline_difference_and_conservative_content_type():
+    baseline = b"homepage"
+    assert AutoScanner._response_indicator(b"homepage", baseline, "text/plain") is None
+    assert AutoScanner._response_indicator(b"node-01", baseline, "text/plain") == (
+        "hostname-like canary content", "Medium"
+    )
+    assert AutoScanner._response_indicator(b"node-01", baseline, "image/png") is None
+
+
+def test_known_os_marker_is_not_reported_when_already_in_baseline():
+    assert AutoScanner._response_indicator(
+        b"server says localhost", b"server says localhost", "text/plain"
+    ) is None
+
+
+def test_query_marker_can_be_tested_separately_from_same_named_path_marker():
+    scanner = AutoScanner.__new__(AutoScanner)
+    assert scanner._parameter_url(
+        "https://example.test/file=fuzz?file=fuzz", "file", "probe", "query"
+    ) == "https://example.test/file=fuzz?file=probe"
+
+
+def test_changing_hostname_like_responses_are_not_reported_as_lfi(tmp_path, monkeypatch):
+    scanner = AutoScanner("http://localhost/?file=sample", output=tmp_path / "unstable.json")
+    scanner.delay = 0
+    scanner.discover = lambda: {scanner.base: {"file"}}
+    scanner._baseline = {scanner.base: b"baseline page"}
+    counter = {"value": 0}
+
+    def changing_response(_url):
+        counter["value"] += 1
+        scanner.requests += 1
+        return 200, "text/plain", f"node-{counter['value']}".encode()
+
+    monkeypatch.setattr(scanner, "_request", changing_response)
+    report = scanner.scan()
+    assert report.findings == []
+    assert report.parameters_tested == len(PARAMETER_WORDS)
+    assert report.requests_sent == len(PARAMETER_WORDS) * len(LFI_PAYLOADS)
+    assert report.requests_sent <= scanner.max_requests
+    assert report.parameters_discovered == 1
+
+def test_sarif_report_is_valid_structure_and_redacts_raw_body():
+    import json
+    from inclusionguard.autoscan import AutoReport, Finding
+    report = AutoReport("https://example.test/?file=fuzz", "lfi", "now")
+    report.findings.append(Finding(
+        "LFI / Path Traversal", "High", "High",
+        "https://example.test/?file=%5BREDACTED_CANARY%5D",
+        "file", "canary pair", 200,
+        "Two distinct traversal representations returned a canary indicator.",
+        "Use an allowlisted base directory."
+    ))
+    sarif = json.loads(report.to_sarif())
+    assert sarif["version"] == "2.1.0"
+    assert sarif["runs"][0]["tool"]["driver"]["name"] == "InclusionGuard"
+    assert sarif["runs"][0]["results"][0]["ruleId"] == "IG-LFI-001"
+    assert "raw response" not in report.to_sarif().lower()
+    report.tested_parameter_names.append("file")
+    assert "file" in json.loads(report.to_sarif())["runs"][0]["properties"]["testedParameterNames"]
+    assert "Coverage" in report.to_html()
+
+
+def test_canary_inventory_has_two_independent_unix_and_windows_variants():
+    lower = [item.lower() for item in LFI_PAYLOADS]
+    assert sum("hostname" in item for item in lower) == 2
+    assert any("etc/hostname" in item for item in lower)
+    assert any("%2f" in item for item in lower)
+    assert sum("win.ini" in item for item in lower) == 2
+    assert any("%5c" in item for item in lower)
+    assert any(chr(92) in item for item in lower)
+
+
+def test_windows_canary_requires_and_accepts_both_windows_representations(tmp_path, monkeypatch):
+    scanner = AutoScanner(
+        "http://localhost/?file=fuzz",
+        output=tmp_path / "windows.json",
+    )
+    scanner.delay = 0
+    scanner.discover = lambda: {scanner.base: {"file"}}
+    scanner._baseline = {scanner.base: b"baseline page"}
+    tested = []
+
+    def windows_response(url):
+        scanner.requests += 1
+        tested.append(url)
+        if "win.ini" in url.lower():
+            return 200, "text/plain", b"[fonts]\n"
+        return 404, "text/plain", b"not found"
+
+    monkeypatch.setattr(scanner, "_request", windows_response)
+    report = scanner.scan()
+    assert len(report.findings) == 1
+    assert report.findings[0].parameter == "file"
+    assert report.findings[0].confidence == "High"
+    assert len(tested) == 4
+
+
+def test_sensitive_url_values_are_redacted_only_in_report_representation():
+    url = "https://example.test/download/session=pathsecret?file=fuzz&access_token=querysecret&size=small"
+    safe = AutoScanner._redact_url(url)
+    assert "pathsecret" not in safe
+    assert "querysecret" not in safe
+    assert "file=fuzz" in safe
+    assert "size=small" in safe
+    assert "%5BREDACTED%5D" in safe
+
+
+def test_parser_discovers_embedded_file_resource_routes():
+    from inclusionguard.autoscan import _PageParser
+    parser = _PageParser()
+    parser.feed(
+        '<img src="/download?filename=sample">'
+        '<iframe src="/preview?file=sample"></iframe>'
+        '<source src="/asset?path=sample">'
+        '<object data="/open?document=sample"></object>'
+        '<embed src="/load?template=sample">'
+        '<area href="/view?file=sample">'
+        '<img srcset="/small?file=1 1x, /large?file=2 2x">'
+    )
+    expected = {
+        "/download?filename=sample",
+        "/preview?file=sample",
+        "/asset?path=sample",
+        "/open?document=sample",
+        "/load?template=sample",
+        "/view?file=sample",
+        "/small?file=1",
+        "/large?file=2",
+    }
+    assert expected.issubset(set(parser.links))
+

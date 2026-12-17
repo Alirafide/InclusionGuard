@@ -1,15 +1,26 @@
-# InclusionGuard Professional 2.2.0
+# InclusionGuard Professional 2.3.0
 
-**Automatic web parameter discovery, explicit parameter fuzzing, and bounded LFI / path-traversal assessment.**
+![CI](https://github.com/Sp2ceT0ch/InclusionGuard/actions/workflows/ci.yml/badge.svg)
 
-InclusionGuard is a compact command-line security testing tool for developers and authorized security testers. Supply a URL. It discovers same-origin pages and candidate parameters, or you can point it at one exact parameter by using the literal value `fuzz`.
+**Focused web parameter discovery, corroborated LFI canary verification, and bounded RFI candidate assessment.**
+
+**Project maintainer:** [Sp2ceT0ch](https://github.com/Sp2ceT0ch)
+
+InclusionGuard is a compact command-line security testing tool for developers and authorized security testers. Supply a URL. It discovers same-origin pages and candidate parameters, or point it at one exact parameter by assigning the literal value `fuzz` to **any parameter name you choose**. The name `image` used in some examples is illustrative only; it is not required or hard-coded.
 
 > **Authorization required.** Use only on systems you own or have explicit written permission to assess. The tool asks for confirmation before sending test requests.
 
-## What's new in 2.2.0?
+## What's new in 2.3.0?
 
-- Explicit path parameter fuzzing: `/image=fuzz` selects the `image` path parameter.
-- Explicit query parameter fuzzing: `?image=fuzz` selects the `image` query parameter.
+- Expanded automatic parameter checks to cover the full built-in candidate inventory within the global request budget.
+- Separated observed parameters, candidate names, and parameters actually tested in the report.
+- Require two distinct traversal representations to return matching canary-shaped evidence before reporting LFI.
+- Reduced heuristic confidence for hostname-shaped responses and restricted that heuristic to text responses.
+- Clarified what the automatic crawler does and does not discover.
+
+- Generic explicit path parameter fuzzing: `/<parameter>=fuzz` selects whichever path parameter name you supply.
+- Generic explicit query parameter fuzzing: `?<parameter>=fuzz` selects whichever query parameter name you supply.
+- Parameter names are not restricted to `image`; examples include `file`, `filename`, `path`, `page`, `template`, `include`, `src`, and `image`.
 - Focused mode: only explicitly marked parameters are tested; unrelated candidates are skipped.
 - Safe URL encoding and preservation of other path/query components.
 - Reports show which parameter was selected by the marker.
@@ -44,42 +55,42 @@ inclusionguard --wordlists
 inclusionguard --url "https://staging.example.test/" --lfi --output reports/scan.html
 ```
 
-The compact CLI exposes `--url`, `--help`, `--payloads`, `--wordlists`, `--lfi`, `--rfi`, and `--output`. LFI is the default mode. LFI and RFI switches are mutually exclusive.
+The compact CLI exposes `--url`, `--help`, `--payloads`, `--wordlists`, `--lfi`, `--rfi`, and `--output`. LFI is the default mode. LFI and RFI switches are mutually exclusive. The report format is selected by the output file extension (`.json`, `.html`, or `.sarif`).
 
 ## Explicit parameter fuzzing
 
-The special value `fuzz` is a marker, not a payload. It tells InclusionGuard exactly which parameter value to replace with built-in low-sensitivity test values.
+The special value `fuzz` is a marker, not a payload. It tells InclusionGuard exactly which parameter value to replace with built-in low-sensitivity test values. **You choose the parameter name**; `image` is only an example. The marker works with arbitrary non-empty parameter names in both supported URL styles.
 
 ### 1. Path-style parameter
 
 Input:
 ```text
-https://example.com/image=fuzz
+https://example.com/filename=fuzz
 ```
 Command:
 ```bash
-inclusionguard --url "https://example.com/image=fuzz" --lfi --output image-fuzz.html
+inclusionguard --url "https://example.com/filename=fuzz" --lfi --output filename-fuzz.html
 ```
-The scanner identifies the `image` parameter in the path segment and tests only that parameter.
+The scanner identifies the `filename` parameter in the path segment and tests only that parameter. Replace `filename` with any parameter name used by your application.
 
 ### 2. Nested path parameter, preserving query fields
 
 ```bash
-inclusionguard --url "https://example.com/gallery/image=fuzz?size=small" --lfi --output gallery-image.json
+inclusionguard --url "https://example.com/gallery/template=fuzz?size=small" --lfi --output gallery-image.json
 ```
-Only `image` is replaced. The `/gallery/` route and `size=small` query value are preserved.
+Only `template` is replaced. The `/gallery/` route and `size=small` query value are preserved.
 
 ### 3. Query-string parameter
 
 ```bash
-inclusionguard --url "https://example.com/view?image=fuzz&size=small" --lfi --output query-image.html
+inclusionguard --url "https://example.com/view?file=fuzz&size=small" --lfi --output query-file.html
 ```
-Only the `image` query parameter is tested; `size=small` is left unchanged.
+Only the `file` query parameter is tested; `size=small` is left unchanged.
 
 ### 4. Another parameter name
 
 ```bash
-inclusionguard --url "https://example.com/download?filename=fuzz" --lfi --output filename-report.json
+inclusionguard --url "https://example.com/download?document=fuzz" --lfi --output document-report.json
 ```
 
 ### 5. Automatic discovery without a marker
@@ -87,12 +98,12 @@ inclusionguard --url "https://example.com/download?filename=fuzz" --lfi --output
 ```bash
 inclusionguard --url "https://staging.example.test/" --lfi --output auto-discovery.html
 ```
-Without a marker, the scanner crawls a small number of same-origin pages, collects query and GET-form parameter names, then checks a limited built-in candidate list.
+Without a marker, the scanner crawls a bounded number of same-origin pages, collecting URL query fields, anchor and embedded-resource routes (such as `img src` and `iframe src`), and GET-form field names before checking the built-in candidate list.
 
 ### 6. Passive RFI candidate discovery
 
 ```bash
-inclusionguard --url "https://staging.example.test/view?image=fuzz" --rfi --output rfi-candidates.json
+inclusionguard --url "https://staging.example.test/view?source=fuzz" --rfi --output rfi-candidates.json
 ```
 RFI mode lists potential file/URL parameters only. It does not inject arbitrary external URLs, trigger callbacks, or claim RFI is verified.
 
@@ -113,18 +124,21 @@ RFI mode lists potential file/URL parameters only. It does not inject arbitrary 
 Illustrative example only; counts depend on the target response:
 
 ```text
-$ inclusionguard --url "https://example.com/image=fuzz" --lfi --output image-fuzz.html
-Confirm you own https://example.com/image=fuzz or have explicit permission to test it? [y/N]: y
+$ inclusionguard --url "https://example.com/filename=fuzz" --lfi --output filename-fuzz.html
+Confirm you own https://example.com/filename=fuzz or have explicit permission to test it? [y/N]: y
 {
-  "target": "https://example.com/image=fuzz",
+  "target": "https://example.com/filename=fuzz",
   "mode": "lfi",
   "pages_discovered": 1,
   "parameters_discovered": 1,
+  "parameter_candidates": 1,
+  "parameters_tested": 1,
+  "tested_parameter_names": ["filename"],
   "requests_sent": 5,
   "findings": [],
   "notes": [
-    "Explicit fuzz marker detected for: image. Only these marked parameter(s) are tested.",
-    "No low-sensitivity canary was observed. This does not prove the target is free of LFI/path-traversal vulnerabilities."
+    "Explicit fuzz marker detected for: filename. Only those exact marker locations are tested.",
+    "No repeatable low-sensitivity canary was observed. This does not prove the target is free of LFI/path-traversal vulnerabilities."
   ]
 }
 [+] Report saved: /work/image-fuzz.html
@@ -140,7 +154,7 @@ Illustrative JSON schema, not a claim that example.com is vulnerable:
   "severity": "High",
   "confidence": "High",
   "url": "https://example.com/image=[REDACTED_CANARY]",
-  "parameter": "image",
+  "parameter": "filename",
   "payload_label": "low-sensitivity canary variant 1",
   "status_code": 200,
   "evidence": "Response contained a low-sensitivity OS canary indicator; response body was not stored.",
@@ -152,22 +166,23 @@ Illustrative JSON schema, not a claim that example.com is vulnerable:
 
 - `.json`: machine-readable report for automation.
 - `.html` / `.htm`: standalone report with summary metrics, findings, evidence descriptions, and remediation.
+- `.sarif`: SARIF 2.1.0 output for code-scanning and CI integrations ([sample report](examples/sample-report.sarif)).
 - Other extensions are written as JSON.
 
 ## Safety boundaries
 
 - Authorization confirmation is required.
-- Default caps: 12 pages and 100 HTTP requests, with rate limiting, timeouts, and bounded response reads.
+- Default caps: 12 pages and 100 HTTP requests, with rate limiting, timeouts, and bounded response reads. The global request cap can stop a long candidate sweep early; the report distinguishes observed names from names actually tested.
 - LFI probes use only low-sensitivity OS-identification canaries such as `/etc/hostname` and Windows `win.ini`.
 - No password databases, private keys, application secrets, cloud metadata, log poisoning, file writes, code execution, or destructive tests.
-- GET requests only; forms are discovered but never submitted.
+- GET requests only; forms are discovered but never submitted. The crawler follows same-origin anchors and embedded-resource references, but does not inspect POST/JSON bodies, cookies, authorization headers, or JavaScript-generated routes.
 - Cross-origin navigation and redirects are blocked.
 - Raw response bodies and authorization cookies are not written to reports.
 - Public hostnames resolving to private, loopback, link-local, multicast, or reserved addresses are blocked. Localhost is allowed for local test labs.
 
 ## Understanding results
 
-A canary match is evidence requiring manual validation, not universal proof of exploitability. A negative result does not prove the application is secure. JavaScript-rendered routes, POST/JSON bodies, authenticated workflows, blind/time-based behavior, and application-specific routing are outside this compact automatic scanner's coverage.
+A canary match is corroborated evidence requiring manual validation, not universal proof of exploitability. Hostname-shaped responses are treated as medium-confidence heuristics and must repeat identically across two distinct traversal representations. A negative result does not prove the application is secure. JavaScript-rendered routes, POST/JSON bodies, cookies, authorization headers, authenticated workflows, blind/time-based behavior, and application-specific routing are outside this compact automatic scanner's coverage.
 
 ## Legacy modules
 
@@ -184,7 +199,7 @@ CI runs Python 3.10–3.13.
 
 ## Project layout
 
-- `inclusionguard/autoscan.py` — automatic scanner, fuzz markers, report models
+- `inclusionguard/autoscan.py` — automatic scanner, generic fuzz markers, corroborated canary checks, report models
 - `inclusionguard/cli.py` — compact CLI
 - `inclusionguard/scanner.py` — scoped canary engine
 - `inclusionguard/academy.py` — PortSwigger Academy profiles
@@ -192,4 +207,4 @@ CI runs Python 3.10–3.13.
 - `inclusionguard/reporting.py` — escaped HTML reporting
 - `tests/` — regression and local integration tests
 
-MIT License. See [LICENSE](LICENSE).
+MIT License. See [LICENSE](LICENSE). Project maintenance and release coordination: **Sp2ceT0ch**.
