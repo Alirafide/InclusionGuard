@@ -132,9 +132,15 @@ class ScanControl:
             self._resume_event.set()
 
     def checkpoint(self):
-        self._resume_event.wait()
-        with self._lock:
-            state = self._state
-        if state == "stopped":
-            raise ScanStopped("Scan stopped at a safe request boundary.")
-        return {"state": state, "should_pause": state == "paused", "should_stop": False}
+        # The event may wake just before pause() clears it. Re-check the
+        # protected state after every wake and wait again if a pause raced
+        # with wait(); otherwise a request could slip past the pause boundary.
+        while True:
+            self._resume_event.wait()
+            with self._lock:
+                state = self._state
+            if state == "stopped":
+                raise ScanStopped("Scan stopped at a safe request boundary.")
+            if state == "paused":
+                continue
+            return {"state": state, "should_pause": False, "should_stop": False}
