@@ -50,7 +50,8 @@ def main(argv: list[str] | None = None) -> int:
         if monitor is not None:
             monitor.start()
         try:
-            answer = input(f"Confirm you own {args.url} or have explicit permission to test it? [y/N]: ").strip().lower()
+            safe_target = AutoScanner._redact_url(args.url)
+            answer = input(f"Confirm you own {safe_target} or have explicit permission to test it? [y/N]: ").strip().lower()
         except EOFError:
             answer = ""
         if answer not in {"y", "yes"}:
