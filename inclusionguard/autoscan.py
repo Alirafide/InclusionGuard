@@ -424,6 +424,10 @@ class AutoScanner:
     def discover(self):
         self._emit("stage", "Discovering same-origin pages, resources, and parameter names", stage="discovery")
         queue, seen, endpoints = [self.base], set(), {}
+        # GET form fields belong to the form's action URL, not to the page
+        # containing the form. Keep them until that endpoint is visited; also
+        # merge them into endpoints that were discovered earlier in the crawl.
+        discovered_form_params: dict[str, set[str]] = {}
         while queue and len(seen) < self.max_pages and self.requests < self.max_requests:
             current = queue.pop(0)
             if current in seen:
@@ -436,6 +440,7 @@ class AutoScanner:
                 continue
             self._baseline[current] = body
             names = {k for k, _ in urllib.parse.parse_qsl(urllib.parse.urlsplit(current).query, keep_blank_values=True)}
+            names.update(discovered_form_params.pop(current, set()))
             path_markers = self._path_markers_for(current)
             if path_markers:
                 self._path_markers[current] = path_markers
@@ -453,7 +458,18 @@ class AutoScanner:
                 for action, form_names in parser.forms:
                     form_url = self._join(action, current)
                     if form_url:
-                        names.update(form_names)
+                        if form_url == current:
+                            names.update(form_names)
+                        elif form_url in endpoints:
+                            endpoints[form_url].update(form_names)
+                            self._emit(
+                                "discovery_result",
+                                "GET form fields added to an already discovered endpoint",
+                                url=self._redact_url(form_url),
+                                parameters=sorted(endpoints[form_url]),
+                            )
+                        else:
+                            discovered_form_params.setdefault(form_url, set()).update(form_names)
                         if form_url not in seen and form_url not in queue:
                             queue.append(form_url)
             if status < 400:
