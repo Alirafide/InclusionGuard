@@ -448,13 +448,15 @@ class AutoScanner:
     def _redact_url(cls, url: str) -> str:
         """Mask credential-like values in report URLs while leaving request URLs intact."""
         parsed = urllib.parse.urlsplit(url)
-        path_segments = []
-        for segment in parsed.path.split("/"):
+        path_segments = parsed.path.split("/")
+        for index, segment in enumerate(path_segments):
             if "=" in segment:
-                raw_name, raw_value = segment.split("=", 1)
+                raw_name, _raw_value = segment.split("=", 1)
                 if cls._is_sensitive_parameter(raw_name):
-                    segment = raw_name + "=" + urllib.parse.quote("[REDACTED]", safe="")
-            path_segments.append(segment)
+                    path_segments[index] = raw_name + "=" + urllib.parse.quote("[REDACTED]", safe="")
+            elif cls._is_sensitive_parameter(segment) and index + 1 < len(path_segments):
+                # Also cover REST-style path parameters such as /token/<value>.
+                path_segments[index + 1] = urllib.parse.quote("[REDACTED]", safe="")
         query = []
         for name, value in urllib.parse.parse_qsl(parsed.query, keep_blank_values=True):
             query.append((name, "[REDACTED]" if cls._is_sensitive_parameter(name) else value))
