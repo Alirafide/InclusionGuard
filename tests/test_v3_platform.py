@@ -5,7 +5,7 @@ from inclusionguard.detection import AdvancedDetectionEngine
 from inclusionguard.history import ScanControl, ScanHistory, ScanStopped
 from inclusionguard.payload_inspector import inspect_payloads
 from inclusionguard.plugins import PluginManager
-from inclusionguard.postscan import JsonPostProbe
+from inclusionguard.postscan import JsonPostProbe, PostResult, scan_json_template
 
 
 def test_payload_inspector_only_accepts_builtin_canaries():
@@ -84,3 +84,28 @@ def test_post_json_requires_opt_in_and_exact_marker():
     with pytest.raises(ValueError):
         probe.send({"file": JsonPostProbe.MARKER, "other": JsonPostProbe.MARKER},
                    "../../../../../../../../etc/hostname")
+
+
+
+def test_json_post_scan_correlates_bounded_canary_results(monkeypatch):
+    calls = []
+    def fake_send(self, template, canary):
+        calls.append(canary)
+        if canary == self.BASELINE:
+            return PostResult(200, "text/plain", 8, body=b"baseline")
+        return PostResult(200, "text/plain", 9, body=b"localhost")
+    monkeypatch.setattr(JsonPostProbe, "send", fake_send)
+    result = scan_json_template("https://example.test/api", {"file": JsonPostProbe.MARKER}, allow_post=True)
+    assert len(calls) == 5
+    assert result["requests_sent"] == 5
+    assert result["parameter"] == "file"
+    assert result["findings"][0]["confidence_score"] >= 90
+    assert result["findings"][0]["response_bodies_stored"] is False
+
+
+def test_pdf_report_is_created_when_optional_dependency_is_available(tmp_path):
+    pytest.importorskip("reportlab")
+    from inclusionguard.pdf_reports import write_pdf_report
+    path = write_pdf_report({"target": "https://example.test", "findings": []}, tmp_path / "report.pdf")
+    assert path.is_file()
+    assert path.read_bytes().startswith(b"%PDF")
