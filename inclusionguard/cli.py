@@ -32,6 +32,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--history", action="store_true", help="List recent local scan history")
     p.add_argument("--pdf-output", help="Also export a PDF report (requires inclusionguard[pdf])")
     p.add_argument("--gui", action="store_true", help="Launch the optional desktop interface")
+    p.add_argument("--list-plugins", action="store_true", help="List installed InclusionGuard plugins without loading them")
+    p.add_argument("--plugin", action="append", default=[], metavar="NAME",
+                   help="Explicitly load a trusted installed plugin (repeat to load multiple plugins)")
     return p
 
 
@@ -41,6 +44,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.gui:
         from .gui import main as gui_main
         gui_main()
+        return 0
+    if args.list_plugins:
+        manager = PluginManager()
+        discovered = manager.discover()
+        if not discovered:
+            print("No installed InclusionGuard plugins found.")
+        for item in discovered:
+            print(f"{item['name']}  ({item['value']})")
         return 0
     if args.inspect_payloads:
         for item in inspect_payloads():
@@ -69,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {item}")
         return 0
     if not args.url:
-        parser.error("--url is required unless --help, --payloads, --inspect-payloads, --history, --gui, --wordlists, or --show-wordlist is used")
+        parser.error("--url is required unless --help, --payloads, --inspect-payloads, --history, --gui, --wordlists, or --show-wordlist, --list-plugins is used")
     mode_name = "rfi" if args.rfi else "lfi"  # Safe default is LFI-only.
     monitor = None
     history = None
@@ -94,6 +105,9 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         scanner = AutoScanner(args.url, mode=mode_name, output=args.output,
                               progress_callback=monitor)
+        if args.plugin:
+            loaded = scanner.plugin_manager.load(args.plugin)
+            print("[+] Loaded trusted plugins: " + ", ".join(loaded))
         history = ScanHistory()
         scan_id = history.create(AutoScanner._redact_url(args.url), mode_name)
         report = scanner.scan()

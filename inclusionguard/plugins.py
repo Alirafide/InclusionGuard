@@ -34,19 +34,21 @@ class PluginManager:
         return discovered
 
     def load(self, names: list[str] | None = None) -> list[str]:
+        """Load only explicitly named entry points; loading executes trusted Python code."""
         allowed = set(names or [])
+        if not allowed:
+            return []
+        candidates = entry_points()
+        selected = candidates.select(group=self.GROUP) if hasattr(candidates, "select") else candidates.get(self.GROUP, [])
+        available = {entry.name: entry for entry in selected}
+        unknown = sorted(allowed - set(available))
+        if unknown:
+            raise ValueError("Unknown InclusionGuard plugin(s): " + ", ".join(unknown))
         loaded = []
-        for item in self.discover():
-            if item["name"] not in allowed:
-                continue
-            candidates = entry_points()
-            selected = candidates.select(group=self.GROUP) if hasattr(candidates, "select") else candidates.get(self.GROUP, [])
-            match = next((entry for entry in selected if entry.name == item["name"]), None)
-            if match is None:
-                continue
-            plugin = match.load()()
+        for name in sorted(allowed):
+            plugin = available[name].load()()
             self.register(plugin)
-            loaded.append(item["name"])
+            loaded.append(name)
         return loaded
 
     def emit(self, event: dict[str, Any]) -> list[str]:

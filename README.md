@@ -301,3 +301,16 @@ Inspect lists without network requests:
     inclusionguard --show-wordlist lfi-safe-canaries
 
 The lists are an original, deliberately narrowed selection informed by public testing references, not a wholesale copy of third-party payload databases. See OWASP WSTG File Inclusion at https://wstg.owasp.org/latest/11-Injection/05.1-File_Inclusion/ and Directory Traversal and File Include at https://wstg.owasp.org/latest/09-Authorization/01-Directory_Traversal_File_Include/ for methodology. SecLists at https://github.com/danielmiessler/SecLists is a widely used public MIT-licensed security-testing wordlist project; InclusionGuard does not redistribute its full payload collections.
+
+
+### Optional trusted plugins
+
+List installed plugin entry points without executing them:
+
+    inclusionguard --list-plugins
+
+Load a specific installed plugin only when you trust its publisher and code:
+
+    inclusionguard --url "https://your-authorized-lab.example/view?file=fuzz" --plugin my-plugin
+
+Multiple plugins may be explicitly selected by repeating `--plugin NAME`. Plugins are ordinary Python code and run with the permissions of the current user; do not install or load untrusted plugins. No plugin is loaded by default.

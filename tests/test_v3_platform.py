@@ -179,3 +179,39 @@ def test_automatic_query_parameter_replacement_preserves_duplicates():
     updated = AutoScanner._set_param(source, "file", "CANARY")
     values = [value for key, value in urllib.parse.parse_qsl(urllib.parse.urlsplit(updated).query) if key == "file"]
     assert values == ["CANARY", "second"]
+
+
+def test_plugin_manager_loads_only_explicitly_named_plugins(monkeypatch):
+    from types import SimpleNamespace
+    from inclusionguard import plugins as plugin_module
+    seen = []
+    class Plugin:
+        name = "safe-test"
+        version = "1"
+        def on_event(self, event):
+            seen.append(event)
+    class Entry:
+        name = "safe-test"
+        value = "tests:Plugin"
+        def load(self):
+            return Plugin
+    class Entries(list):
+        def select(self, group):
+            assert group == "inclusionguard.plugins"
+            return self
+    monkeypatch.setattr(plugin_module, "entry_points", lambda: Entries([Entry()]))
+    manager = PluginManager()
+    assert manager.load() == []
+    assert manager.load(["safe-test"]) == ["safe-test"]
+    manager.emit({"event": "test", "status": 200})
+    assert seen[0]["event"] == "test"
+    with pytest.raises(ValueError):
+        manager.load(["not-installed"])
+
+
+def test_json_post_url_normalizes_scheme_and_rejects_invalid_port(monkeypatch):
+    monkeypatch.setattr("socket.getaddrinfo", lambda *a, **k: [(None, None, None, None, ("127.0.0.1", 0))])
+    probe = JsonPostProbe("HTTP://localhost/api", allow_post=True)
+    assert probe.target == "http://localhost/api"
+    with pytest.raises(ValueError):
+        JsonPostProbe("http://localhost:99999/api", allow_post=True)

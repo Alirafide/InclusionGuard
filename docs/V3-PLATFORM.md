@@ -78,3 +78,8 @@ Inspect lists without sending requests:
     inclusionguard --show-wordlist lfi-safe-canaries
 
 The curated lists are original and use OWASP WSTG methodology as guidance. SecLists is cited as a public MIT-licensed reference project, but its full payload collections are not copied into this repository.
+
+
+### Explicit plugin loading
+
+Use `inclusionguard --list-plugins` to inspect installed entry points without importing them. During an authorized scan, select trusted plugins with `--plugin NAME`; repeat the option for multiple plugins. Plugin code executes with the current user's permissions, so only load plugins from trusted publishers. The default behavior loads none.

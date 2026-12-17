@@ -8,7 +8,7 @@ from inclusionguard.cli import build_parser
 def test_parser_exposes_only_requested_options():
     p = build_parser()
     opts = {x for a in p._actions for x in a.option_strings}
-    assert opts == {"-h", "--help", "--url", "--payloads", "--wordlists", "--show-wordlist", "--lfi", "--rfi", "--output", "--no-live", "--inspect-payloads", "--history", "--pdf-output", "--gui"}
+    assert opts == {"-h", "--help", "--url", "--payloads", "--wordlists", "--show-wordlist", "--lfi", "--rfi", "--output", "--no-live", "--inspect-payloads", "--history", "--pdf-output", "--gui", "--list-plugins", "--plugin"}
 
 
 def test_modes_are_mutually_exclusive():

@@ -43,11 +43,18 @@ class JsonPostProbe:
     def __init__(self, target: str, allow_post: bool = False, timeout: float = 5):
         if not allow_post:
             raise PermissionError("JSON POST scanning is disabled; pass the explicit allow_post=True opt-in.")
-        parsed = urllib.parse.urlsplit(target)
-        if parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username or parsed.password:
-            raise ValueError("Target must be an absolute HTTP(S) URL without credentials.")
-        self.target = target
-        self.origin = (parsed.scheme, parsed.hostname.lower(), parsed.port or (443 if parsed.scheme == "https" else 80))
+        try:
+            parsed = urllib.parse.urlsplit(target)
+            port = parsed.port
+        except ValueError as exc:
+            raise ValueError(f"Invalid POST target URL: {exc}") from exc
+        scheme = parsed.scheme.lower()
+        if scheme not in {"http", "https"} or not parsed.hostname or parsed.username or parsed.password:
+            raise ValueError("Target must be an absolute HTTP(S) URL without embedded credentials.")
+        if parsed.fragment:
+            raise ValueError("Target URL must not contain a fragment.")
+        self.target = urllib.parse.urlunsplit((scheme, parsed.netloc, parsed.path or "/", parsed.query, ""))
+        self.origin = (scheme, parsed.hostname.lower().rstrip("."), port or (443 if scheme == "https" else 80))
         self.timeout = min(max(float(timeout), 1), 10)
         try:
             addresses = {item[4][0] for item in socket.getaddrinfo(parsed.hostname, None, type=socket.SOCK_STREAM)}
@@ -142,6 +149,7 @@ def scan_json_template(target: str, template: dict, allow_post: bool = False) ->
 
 def main(argv=None):
     import argparse
+    import sys
     from pathlib import Path
     parser = argparse.ArgumentParser(prog="inclusionguard-post-json",
         description="Explicit opt-in, bounded JSON POST canary checks for authorized targets.")
@@ -151,19 +159,43 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not args.allow_post:
         parser.error("--allow-post is required; POST scanning is disabled by default")
-    answer = input("Confirm ownership/authorization AND that POST requests are permitted for this endpoint? [y/N]: ").strip().lower()
+    try:
+        answer = input("Confirm ownership/authorization AND that POST requests are permitted for this endpoint? [y/N]: ").strip().lower()
+    except EOFError:
+        answer = ""
     if answer not in {"y", "yes"}:
         print("Authorization not confirmed; no POST requests sent.")
         return 2
-    template = json.loads(Path(args.template).read_text(encoding="utf-8"))
+
     from .history import ScanHistory
     history = ScanHistory()
-    scan_id = history.create(args.url, "json-post")
-    result = scan_json_template(args.url, template, allow_post=True)
-    history.finish(scan_id, {"requests_sent": result["requests_sent"],
-        "findings": len(result["findings"]), "report": "stdout"})
-    print(json.dumps(result, indent=2, ensure_ascii=False))
-    return 1 if result["findings"] else 0
+    scan_id = None
+    try:
+        template = json.loads(Path(args.template).read_text(encoding="utf-8"))
+        if not isinstance(template, dict):
+            raise ValueError("JSON template must contain a top-level object.")
+        JsonPostProbe.marker_path(template)
+        # Validate URL, scope, and DNS before creating a history entry.
+        JsonPostProbe(args.url, allow_post=True)
+        scan_id = history.create(args.url, "json-post")
+        result = scan_json_template(args.url, template, allow_post=True)
+        history.finish(scan_id, {"requests_sent": result["requests_sent"],
+            "findings": len(result["findings"]), "report": "stdout"})
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        return 1 if result["findings"] else 0
+    except KeyboardInterrupt:
+        if scan_id is not None:
+            history.checkpoint(scan_id, {"phase": "keyboard-interrupted"}, status="interrupted")
+        print("JSON POST scan interrupted; no further requests will be sent.", file=sys.stderr)
+        return 130
+    except (OSError, ValueError, PermissionError, RuntimeError, json.JSONDecodeError) as exc:
+        if scan_id is not None:
+            try:
+                history.checkpoint(scan_id, {"phase": "failed"}, status="interrupted")
+            except Exception:
+                pass
+        print(f"[!] JSON POST scan failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":
