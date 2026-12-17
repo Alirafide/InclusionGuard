@@ -75,6 +75,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--json-key is required with --post-json")
     if args.json_key and not args.post_json:
         parser.error("--post-json is required with --json-key")
+    if args.post_json and args.rfi:
+        parser.error("JSON POST canary scanning is available only in LFI mode.")
     mode_name = "rfi" if args.rfi else "lfi"
     monitor = None
     try:
