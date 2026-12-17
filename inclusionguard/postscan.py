@@ -35,7 +35,7 @@ class JsonPostProbe:
     CANARIES = (
         "../../../../../../../../etc/hostname",
         "..%2f..%2f..%2f..%2f..%2f..%2fetc%2fhostname",
-        r"..\\..\\..\\..\\Windows\\win.ini",
+        r"..\..\..\..\Windows\win.ini",
         "..%5c..%5c..%5cWindows%5cwin.ini",
     )
 
@@ -101,6 +101,7 @@ class JsonPostProbe:
 def scan_json_template(target: str, template: dict, allow_post: bool = False) -> dict:
     """Run one baseline plus at most four built-in canaries; retain no response bodies."""
     from .detection import AdvancedDetectionEngine
+    from .autoscan import AutoScanner
     probe = JsonPostProbe(target, allow_post=allow_post)
     parameter = probe.marker_path(template)
     baseline = probe.send(template, probe.BASELINE)
@@ -122,7 +123,7 @@ def scan_json_template(target: str, template: dict, allow_post: bool = False) ->
                          "confidence_score": correlated.confidence,
                          "evidence": list(correlated.rationale),
                          "response_bodies_stored": False})
-    return {"target": target, "method": "POST", "content_type": "application/json",
+    return {"target": AutoScanner._redact_url(target), "method": "POST", "content_type": "application/json",
             "requests_sent": len(results), "parameter": parameter, "results": results,
             "findings": findings,
             "notes": ["POST can change application state; use only on an authorized test endpoint.",
