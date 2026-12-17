@@ -193,3 +193,23 @@ def test_query_marker_can_be_tested_separately_from_same_named_path_marker():
     assert scanner._parameter_url(
         "https://example.test/file=fuzz?file=fuzz", "file", "probe", "query"
     ) == "https://example.test/file=fuzz?file=probe"
+
+
+def test_changing_hostname_like_responses_are_not_reported_as_lfi(tmp_path, monkeypatch):
+    scanner = AutoScanner("http://localhost/?file=sample", output=tmp_path / "unstable.json")
+    scanner.delay = 0
+    scanner.discover = lambda: {scanner.base: {"file"}}
+    scanner._baseline = {scanner.base: b"baseline page"}
+    counter = {"value": 0}
+
+    def changing_response(_url):
+        counter["value"] += 1
+        return 200, "text/plain", f"node-{counter['value']}".encode()
+
+    monkeypatch.setattr(scanner, "_request", changing_response)
+    report = scanner.scan()
+    assert report.findings == []
+    assert report.parameters_tested == len(PARAMETER_WORDS)
+    assert report.requests_sent == len(PARAMETER_WORDS) * len(LFI_PAYLOADS)
+    assert report.requests_sent <= scanner.max_requests
+    assert report.parameters_discovered == 1
