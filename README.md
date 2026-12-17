@@ -78,8 +78,6 @@ python -m pip install .
 inclusionguard --help
 inclusionguard --payloads
 inclusionguard --wordlists
-inclusionguard --show-wordlist lfi-safe-canaries
-inclusionguard --show-wordlist safe-endpoints
 inclusionguard --url "https://staging.example.test/" --lfi --output reports/scan.html
 ```
 
@@ -144,8 +142,7 @@ RFI mode lists potential file/URL parameters only. It does not inject arbitrary 
 | `--lfi` | Bounded LFI / path-traversal canary checks |
 | `--rfi` | Passive RFI candidate discovery |
 | `--payloads` | Print low-sensitivity built-in canaries |
-| `--wordlists` | Print parameter-name candidates |
-| `--show-wordlist NAME` | Print parameters, safe-endpoints, or lfi-safe-canaries |
+| `--wordlists` | Print parameter candidates |
 | `--inspect-payloads` | Inspect built-in canaries without sending requests |
 | `--history` | List local scan history |
 | `--output FILE` | Save JSON, HTML, or SARIF |
@@ -284,20 +281,3 @@ MIT License. See [LICENSE](LICENSE). Project maintenance and release coordinatio
 ## Live scan monitor
 
 Live scan monitoring is enabled by default. It displays discovery activity, actual canary payloads, HTTP outcomes, response-analysis events, findings, and a progress bar that reaches 100% after the report is saved. Use `--no-live` to disable the monitor in automation. See [Live Scan Monitor](docs/LIVE-MONITOR.md) for details.
-
-
-## Bundled wordlists and provenance
-
-InclusionGuard ships compact, reviewable wordlists under inclusionguard/data/:
-- inclusion-parameters.txt: candidate parameter names only.
-- safe-endpoints.txt: conservative same-origin discovery routes; not automatically requested by the default scan.
-- lfi-safe-canaries.txt: 12 traversal/encoding representations that resolve only to the low-sensitivity Unix hostname or Windows win.ini canary paths. No password databases, private keys, application configuration files, cloud metadata, log files, write probes, or code-execution payloads are included.
-
-Inspect lists without network requests:
-
-    inclusionguard --wordlists
-    inclusionguard --show-wordlist parameters
-    inclusionguard --show-wordlist safe-endpoints
-    inclusionguard --show-wordlist lfi-safe-canaries
-
-The lists are an original, deliberately narrowed selection informed by public testing references, not a wholesale copy of third-party payload databases. See OWASP WSTG File Inclusion at https://wstg.org/latest/11-Injection/05.1-File_Inclusion/ and Directory Traversal and File Include at https://wstg.org/latest/09-Authorization/01-Directory_Traversal_File_Include/ for methodology. SecLists at https://github.com/danielmiessler/SecLists is a widely used public MIT-licensed security-testing wordlist project; InclusionGuard does not redistribute its full payload collections.

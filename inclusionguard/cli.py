@@ -9,7 +9,6 @@ from .history import ScanHistory
 from . import __version__
 from .autoscan import AutoScanner, LFI_PAYLOADS, PARAMETER_WORDS, ScopeError
 from .monitor import ConsoleMonitor
-from .wordlists import WORDLISTS, load_wordlist
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -20,9 +19,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--url", help="Target URL; use /<parameter>=fuzz or ?<parameter>=fuzz (any parameter name) to select one explicitly")
     p.add_argument("--payloads", action="store_true", help="List the built-in non-destructive LFI canary payloads and exit")
-    p.add_argument("--wordlists", action="store_true", help="List built-in parameter names and exit")
-    p.add_argument("--show-wordlist", choices=tuple(WORDLISTS), metavar="NAME",
-                   help="Print parameters, safe-endpoints, or lfi-safe-canaries")
+    p.add_argument("--wordlists", action="store_true", help="List built-in parameter wordlist and exit")
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--lfi", action="store_true", help="Run bounded LFI/path-traversal canary checks")
     mode.add_argument("--rfi", action="store_true", help="Run passive RFI candidate discovery (no remote URL injection)")
@@ -58,18 +55,12 @@ def main(argv: list[str] | None = None) -> int:
         print("No credential, private-key, config, log-poisoning, or code-execution payloads are included.")
         return 0
     if args.wordlists:
-        print(f"Built-in parameter discovery wordlist ({len(PARAMETER_WORDS)} entries):")
+        print("Built-in parameter discovery wordlist:")
         for item in PARAMETER_WORDS:
             print(f"  {item}")
         return 0
-    if args.show_wordlist:
-        entries = load_wordlist(args.show_wordlist)
-        print(f"{args.show_wordlist} ({len(entries)} entries):")
-        for item in entries:
-            print(f"  {item}")
-        return 0
     if not args.url:
-        parser.error("--url is required unless --help, --payloads, --inspect-payloads, --history, --gui, --wordlists, or --show-wordlist is used")
+        parser.error("--url is required unless --help, --payloads, --inspect-payloads, --history, --gui, or --wordlists is used")
     mode_name = "rfi" if args.rfi else "lfi"  # Safe default is LFI-only.
     monitor = None
     history = None

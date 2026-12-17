@@ -26,7 +26,7 @@ def inspect_payloads(payloads=None) -> list[PayloadInfo]:
     for index, payload in enumerate(selected, 1):
         lower = payload.lower()
         platform = "Windows" if "win.ini" in lower else "Unix"
-        encoding = "URL-encoded" if "%2f" in lower or "%5c" in lower else "Plain"
+        encoding = "URL-encoded" if any(token in lower for token in ("%2f", "%5c", "%252f", "%255c", "%2e")) else "Plain"
         results.append(PayloadInfo(index, payload, platform, encoding, "Low",
                                   "OS-identification canary; no credentials, secrets, or file writes."))
     return results

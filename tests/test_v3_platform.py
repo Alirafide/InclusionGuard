@@ -15,6 +15,7 @@ def test_payload_inspector_only_accepts_builtin_canaries():
     info = inspect_payloads()
     assert len(info) == 12
     assert all(item.risk == "Low" for item in info)
+    assert any(item.encoding == "URL-encoded" for item in info)
     with pytest.raises(ValueError):
         inspect_payloads(["../../etc/passwd"])
 
