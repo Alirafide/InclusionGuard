@@ -43,7 +43,7 @@ class AdvancedDetectionEngine:
         rationale = []
         if found:
             rationale.append("A known low-sensitivity canary indicator differs from the baseline.")
-            score = min(100, 65 + 15 * (len(set(found)) - 1))
+            score = min(100, 85 + 5 * (len(set(found)) - 1))
             label = "High" if score >= 80 else "Medium"
             return Detection(True, "High", score, label, tuple(rationale), evidence)
         ctype = content_type.lower()
@@ -55,14 +55,16 @@ class AdvancedDetectionEngine:
         return Detection(False, "Info", 0, "None", ("No supported canary indicator was found.",), ())
 
     def correlate(self, detections: list[Detection]) -> Detection:
-        evidence = tuple(item for detection in detections for item in detection.evidence)
-        distinct = {item.response_hash for item in evidence}
+        """Require two independently executed probes; identical evidence is valid corroboration."""
+        valid = [item for item in detections if item.detected and item.evidence]
+        evidence = tuple(item for detection in valid for item in detection.evidence)
         if not evidence:
             return Detection(False, "Info", 0, "None", ("No evidence to correlate.",), ())
-        if len(distinct) >= 2 and all(item.baseline_differs for item in evidence):
+        if len(valid) >= 2 and all(item.baseline_differs for item in evidence):
             return Detection(True, "High", 90, "High",
-                             ("Independent responses produced distinct evidence hashes.", "Evidence differs from the baseline."),
+                             ("At least two independent probe executions produced matching canary evidence.",
+                              "Each response differs from its own baseline; response bodies are not retained."),
                              tuple(Evidence(e.source, e.indicator, e.response_hash, e.baseline_differs, True) for e in evidence))
-        best = max(detections, key=lambda item: item.confidence)
-        return Detection(best.detected, best.severity, min(best.confidence, 65), "Medium" if best.detected else "None",
-                         best.rationale + ("Independent corroboration is insufficient; confidence was capped.",), evidence)
+        best = max(valid, key=lambda item: item.confidence)
+        return Detection(best.detected, best.severity, min(best.confidence, 65), "Medium",
+                         best.rationale + ("Independent probe corroboration is insufficient; confidence was capped.",), evidence)
