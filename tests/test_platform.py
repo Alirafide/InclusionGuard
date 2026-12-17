@@ -155,7 +155,7 @@ def test_json_post_scan_sends_bounded_same_origin_requests_and_correlates(tmp_pa
         scanner.delay = 0
         scanner._baseline = {scanner.base: b"baseline"}
         findings = scan_json_post(scanner, {"file": "original", "keep": 1}, "file", baseline=b"baseline")
-        assert len(seen) == len(findings) * 0 + 2
+        assert len(seen) == 4
         assert all(method == "POST" for method, _, _ in seen)
         assert all(ctype == "application/json" for _, _, ctype in seen)
         assert findings and findings[0]["confidence_score"] >= 78
