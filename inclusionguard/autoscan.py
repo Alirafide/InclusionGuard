@@ -243,7 +243,11 @@ class AutoScanner:
                 return urllib.parse.urlunsplit((p.scheme, p.netloc, "/".join(segments), p.query, ""))
         raise ValueError(f"No {name}=fuzz-style path marker found for the selected parameter")
 
-    def _parameter_url(self, endpoint: str, name: str, value: str) -> str:
+    def _parameter_url(self, endpoint: str, name: str, value: str, marker_kind: str | None = None) -> str:
+        if marker_kind == "path":
+            return self._set_path_param(endpoint, name, value)
+        if marker_kind == "query":
+            return self._set_param(endpoint, name, value)
         if any(marker_name == name for _, marker_name in self._path_markers_for(endpoint)):
             return self._set_path_param(endpoint, name, value)
         return self._set_param(endpoint, name, value)
@@ -288,7 +292,7 @@ class AutoScanner:
     def _candidate_names(observed: set[str] | list[str]) -> list[str]:
         """Return observed names first, then the built-in candidate inventory."""
         result: list[str] = []
-        for name in list(observed) + list(PARAMETER_WORDS):
+        for name in sorted(observed) + list(PARAMETER_WORDS):
             name = str(name).strip()
             if name and len(name) <= 64 and name.lower() not in {
                 "submit", "csrf", "token", "password", "passwd", "auth", "session"
@@ -358,12 +362,7 @@ class AutoScanner:
             for index, payload in enumerate(LFI_PAYLOADS):
                 if self.requests >= self.max_requests:
                     return False
-                if marker_kind == "path":
-                    probe_url = self._set_path_param(endpoint, param, payload)
-                elif marker_kind == "query":
-                    probe_url = self._set_param(endpoint, param, payload)
-                else:
-                    probe_url = self._parameter_url(endpoint, param, payload)
+                probe_url = self._parameter_url(endpoint, param, payload, marker_kind)
 
                 status, ctype, body = self._request(probe_url)
                 if status is None or not 200 <= status < 300:
@@ -380,7 +379,7 @@ class AutoScanner:
                         "LFI / Path Traversal",
                         "High",
                         confidence,
-                        self._parameter_url(endpoint, param, "[REDACTED_CANARY]"),
+                        self._parameter_url(endpoint, param, "[REDACTED_CANARY]", marker_kind),
                         param,
                         f"low-sensitivity canary variants {pending[2]} and {index + 1}",
                         status,
@@ -422,7 +421,7 @@ class AutoScanner:
                 if self.requests >= self.max_requests:
                     break
 
-            if self.requests >= self.max_requests:
+            if self.requests >= self.max_requests and report.parameters_tested < len(targets):
                 report.notes.append("Stopped at the built-in 100-request safety budget; some candidate parameter checks may remain untested.")
         else:
             report.notes.append("RFI mode is passive candidate discovery only; it does not inject external URLs or perform callback tests.")
