@@ -9,13 +9,16 @@ InclusionGuard is a focused command-line tool for authorized LFI and path-traver
 - Built-in candidate parameter inventory and bounded request budgets.
 - Low-sensitivity local-file canary checks with repeatable evidence corroboration.
 - Passive RFI candidate inventory in automatic mode.
-- JSON, HTML, and SARIF 2.1.0 reports that do not retain raw response bodies or credential-like URL values.
+- JSON, HTML, SARIF 2.1.0, and optional PDF reports that do not retain raw response bodies or credential-like URL values.
+- Advanced canary detection, evidence correlation, confidence scoring, Payload Inspector, and SQLite scan history.
+- Optional Tkinter GUI with cooperative pause/resume/stop, plus opt-in plugin entry points.
+- Separate, explicitly authorized JSON POST canary workflow; default crawler remains GET-only.
 - Default-on live CLI monitoring with actual probe/HTTP/analysis telemetry and report-write-gated progress.
 - Separate PortSwigger Web Security Academy and controlled CTF workflows.
 
 ## Known coverage gaps
 
-The compact automatic scanner does not currently inspect POST or JSON request bodies, cookies, authorization headers, JavaScript-rendered routes, GraphQL operations, or browser-driven workflows. It does not submit forms. Automatic RFI mode is candidate discovery, not active remote-include verification. These limits are stated in the report and user documentation.
+The default automatic GET crawler does not automatically inspect POST or JSON request bodies, cookies, authorization headers, JavaScript-rendered routes, GraphQL operations, or browser-driven workflows. A separate JSON POST canary command supports one explicitly marked JSON field per run; it does not replay authenticated sessions or crawl APIs. It does not submit forms. Automatic RFI mode is candidate discovery, not active remote-include verification. These limits are stated in the report and user documentation.
 
 ## Engineering priorities
 
