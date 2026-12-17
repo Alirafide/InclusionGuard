@@ -177,7 +177,7 @@ def test_autoscanner_integrates_post_json_findings_into_final_report(tmp_path, m
 
     def fake_get(_url):
         scanner.requests += 1
-        return 200, "text/plain", b"unchanged"
+        return 200, "text/plain", b"baseline"
 
     monkeypatch.setattr(scanner, "_request", fake_get)
 
