@@ -10,18 +10,6 @@ inclusionguard \- focused LFI and path-traversal assessment tool
 .RI [ options ]
 .SH DESCRIPTION
 InclusionGuard discovers same-origin web parameters and performs bounded, low-sensitivity local file inclusion and path-traversal canary checks on systems the operator owns or is explicitly authorized to test. Live terminal monitoring is enabled by default and displays validation, discovery, actual canary probes, HTTP outcomes, and response analysis. Raw response bodies are never displayed.
-.TP
-.B --inspect-payloads
-Inspect the built-in canary inventory without sending requests.
-.TP
-.B --history
-List recent local scan records.
-.TP
-.B --pdf-output FILE
-Also export PDF when the optional reportlab dependency is installed.
-.TP
-.B --gui
-Launch the Tkinter desktop interface.
 .SH COMMANDS
 .TP
 .B inclusionguard-gui
