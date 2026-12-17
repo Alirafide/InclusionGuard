@@ -164,3 +164,32 @@ def test_path_parameter_replacement_is_not_image_specific():
         url = f"https://example.test/{name}=fuzz?keep=1"
         result = AutoScanner._set_path_param(url, name, "canary")
         assert result == f"https://example.test/{name}=canary?keep=1"
+
+
+def test_candidate_names_include_full_wordlist_after_observed_names():
+    names = AutoScanner._candidate_names({"custom_asset"})
+    assert names[0] == "custom_asset"
+    assert set(PARAMETER_WORDS).issubset(names)
+    assert len(names) == len(set(names))
+
+
+def test_lfi_indicator_requires_baseline_difference_and_conservative_content_type():
+    baseline = b"homepage"
+    assert AutoScanner._response_indicator(b"homepage", baseline, "text/plain") is None
+    assert AutoScanner._response_indicator(b"node-01", baseline, "text/plain") == (
+        "hostname-like canary content", "Medium"
+    )
+    assert AutoScanner._response_indicator(b"node-01", baseline, "image/png") is None
+
+
+def test_known_os_marker_is_not_reported_when_already_in_baseline():
+    assert AutoScanner._response_indicator(
+        b"server says localhost", b"server says localhost", "text/plain"
+    ) is None
+
+
+def test_query_marker_can_be_tested_separately_from_same_named_path_marker():
+    scanner = AutoScanner.__new__(AutoScanner)
+    assert scanner._parameter_url(
+        "https://example.test/file=fuzz?file=fuzz", "file", "probe", "query"
+    ) == "https://example.test/file=fuzz?file=probe"
