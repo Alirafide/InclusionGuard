@@ -22,7 +22,7 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-pdf = ["reportlab>=4.0"]
+pdf = ["reportlab>=3.6"]
 
 [project.scripts]
 inclusionguard = "inclusionguard.cli:main"
