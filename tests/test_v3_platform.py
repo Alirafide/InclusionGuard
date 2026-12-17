@@ -2,7 +2,7 @@ import json
 import pytest
 
 from inclusionguard.detection import AdvancedDetectionEngine
-from inclusionguard.history import ScanControl, ScanHistory
+from inclusionguard.history import ScanControl, ScanHistory, ScanStopped
 from inclusionguard.payload_inspector import inspect_payloads
 from inclusionguard.plugins import PluginManager
 from inclusionguard.postscan import JsonPostProbe
@@ -30,6 +30,9 @@ def test_evidence_correlation_caps_single_response():
     result = engine.correlate([one])
     assert result.detected
     assert result.confidence <= 65
+    two = engine.analyze(b"localhost", b"baseline", "text/plain")
+    confirmed = engine.correlate([one, two])
+    assert confirmed.confidence >= 90
 
 
 def test_history_checkpoint_resume_and_summary(tmp_path):
@@ -55,7 +58,8 @@ def test_scan_control_pause_resume_stop():
     assert control.checkpoint()["state"] == "running"
     assert control.state == "running"
     control.stop()
-    assert control.checkpoint()["should_stop"]
+    with pytest.raises(ScanStopped):
+        control.checkpoint()
 
 
 def test_plugin_registry_redacts_sensitive_event_fields():
