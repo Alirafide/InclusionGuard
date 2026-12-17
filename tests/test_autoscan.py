@@ -265,3 +265,13 @@ def test_windows_canary_requires_and_accepts_both_windows_representations(tmp_pa
     assert report.findings[0].confidence == "High"
     assert len(tested) == 4
 
+
+def test_sensitive_url_values_are_redacted_only_in_report_representation():
+    url = "https://example.test/download/session=pathsecret?file=fuzz&access_token=querysecret&size=small"
+    safe = AutoScanner._redact_url(url)
+    assert "pathsecret" not in safe
+    assert "querysecret" not in safe
+    assert "file=fuzz" in safe
+    assert "size=small" in safe
+    assert "%5BREDACTED%5D" in safe
+
